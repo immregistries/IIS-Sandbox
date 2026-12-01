@@ -176,41 +176,41 @@ public class LocationServlet extends HttpServlet {
         out.println("      <label>Facility Code</label>");
         out.println(
             "      <input class=\"w3-input\" type=\"text\" name=\"" + PARAM_ORG_FACILITY_CODE
-                + "\" value=\"" + orgLocationSelected.getOrgFacilityCode() + "\"/>");
+                + "\" value=\"" + Html.escape(orgLocationSelected.getOrgFacilityCode()) + "\"/>");
         out.println("      <label>Facility Name</label>");
         out.println(
             "      <input class=\"w3-input\" type=\"text\" name=\"" + PARAM_ORG_FACILITY_NAME
-                + "\" value=\"" + orgLocationSelected.getOrgFacilityName() + "\"/>");
+                + "\" value=\"" + Html.escape(orgLocationSelected.getOrgFacilityName()) + "\"/>");
         out.println("      <label>Location Type</label>");
         out.println("      <input class=\"w3-input\" type=\"text\" name=\"" + PARAM_LOCATION_TYPE
-            + "\" value=\"" + orgLocationSelected.getLocationType() + "\"/>");
+            + "\" value=\"" + Html.escape(orgLocationSelected.getLocationType()) + "\"/>");
         out.println("      <label>Address Line 1</label>");
         out.println("      <input class=\"w3-input\" type=\"text\" name=\"" + PARAM_ADDRESS_LINE1
-            + "\" value=\"" + orgLocationSelected.getAddressLine1() + "\"/>");
+            + "\" value=\"" + Html.escape(orgLocationSelected.getAddressLine1()) + "\"/>");
         out.println("      <label>Address Line 2</label>");
         out.println("      <input class=\"w3-input\" type=\"text\" name=\"" + PARAM_ADDRESS_LINE2
-            + "\" value=\"" + orgLocationSelected.getAddressLine2() + "\"/>");
+            + "\" value=\"" + Html.escape(orgLocationSelected.getAddressLine2()) + "\"/>");
         out.println("      <label>Address City</label>");
         out.println("      <input class=\"w3-input\" type=\"text\" name=\"" + PARAM_ADDRESS_CITY
-            + "\" value=\"" + orgLocationSelected.getAddressCity() + "\"/>");
+            + "\" value=\"" + Html.escape(orgLocationSelected.getAddressCity()) + "\"/>");
         out.println("      <label>Address State</label>");
         out.println("      <input class=\"w3-input\" type=\"text\" name=\"" + PARAM_ADDRESS_STATE
-            + "\" value=\"" + orgLocationSelected.getAddressState() + "\"/>");
+            + "\" value=\"" + Html.escape(orgLocationSelected.getAddressState()) + "\"/>");
         out.println("      <label>Address Zip</label>");
         out.println("      <input class=\"w3-input\" type=\"text\" name=\"" + PARAM_ADDRESS_ZIP
-            + "\" value=\"" + orgLocationSelected.getAddressZip() + "\"/>");
+            + "\" value=\"" + Html.escape(orgLocationSelected.getAddressZip()) + "\"/>");
         out.println("      <label>Address Country</label>");
         out.println("      <input class=\"w3-input\" type=\"text\" name=\"" + PARAM_ADDRESS_COUNTRY
-            + "\" value=\"" + orgLocationSelected.getAddressCountry() + "\"/>");
+            + "\" value=\"" + Html.escape(orgLocationSelected.getAddressCountry()) + "\"/>");
         out.println("      <label>Address County/Parish</label>");
         out.println(
             "      <input class=\"w3-input\" type=\"text\" name=\"" + PARAM_ADDRESS_COUNTY_PARISH
-                + "\" value=\"" + orgLocationSelected.getAddressCountyParish() + "\"/>");
+                + "\" value=\"" + Html.escape(orgLocationSelected.getAddressCountyParish()) + "\"/>");
         out.println("      <label>VFC Provider PIN</label>");
         out.println("      <input class=\"w3-input\" type=\"text\" name=\"" + PARAM_VFC_PROVIDER_PIN
-            + "\" value=\"" + orgLocationSelected.getVfcProviderPin() + "\"/>");
+            + "\" value=\"" + Html.escape(orgLocationSelected.getVfcProviderPin()) + "\"/>");
         out.println("          <input type=\"hidden\" name=\"" + PARAM_ORG_LOCATION_ID
-            + "\" value=\"" + orgLocationSelected.getOrgLocationId() + "\"/>");
+            + "\" value=\"" + Html.escape(String.valueOf(orgLocationSelected.getOrgLocationId())) + "\"/>");
         out.println(
             "          <input class=\"w3-button w3-section w3-teal w3-ripple\" type=\"submit\" name=\""
                 + PARAM_ACTION + "\" value=\"" + ACTION_SAVE + "\"/>");

@@ -112,7 +112,7 @@ public class PopServlet extends HttpServlet {
         out.println("    <form action=\"pop\" method=\"POST\" target=\"_blank\">");
         out.println("      <h3>VXU Message</h3>");
         out.println("      <textarea class=\"w3-input\" name=\"" + PARAM_MESSAGE
-            + "\" rows=\"15\" cols=\"160\">" + message + "</textarea></td>");
+            + "\" rows=\"15\" cols=\"160\">" + Html.escape(message) + "</textarea></td>");
         out.println("    <div class=\"w3-container w3-half w3-margin-top\">");
 
         out.println("    <div class=\"w3-container w3-card-4\">");
@@ -120,20 +120,20 @@ public class PopServlet extends HttpServlet {
         OrgAccess orgAccess = (OrgAccess) session.getAttribute("orgAccess");
         if (orgAccess == null) {
           out.println("      <input class=\"w3-input\" type=\"text\" name=\"" + PARAM_USERID
-              + "\" value=\"" + userId + "\"/>");
+              + "\" value=\"" + Html.escape(userId) + "\"/>");
           out.println("      <label>User Id</label>");
           out.println("      <input class=\"w3-input\" type=\"password\" name=\"" + PARAM_PASSWORD
               + "\"/>");
           out.println("      <label>Password</label>");
           out.println("      <input class=\"w3-input\" type=\"text\" name=\"" + PARAM_FACILITYID
-              + "\" value=\"" + facilityId + "\"/>");
+              + "\" value=\"" + Html.escape(facilityId) + "\"/>");
           out.println("      <label>Facility Id</label>");
         } else {
           out.println("      <input class=\"w3-input\" type=\"text\" name=\"" + PARAM_USERID
-              + "\" value=\"" + userId + "\"/ disabled>");
+              + "\" value=\"" + Html.escape(userId) + "\"/ disabled>");
           out.println("      <label>User Id</label>");
           out.println("      <input class=\"w3-input\" type=\"text\" name=\"" + PARAM_FACILITYID
-              + "\" value=\"" + facilityId + "\" disabled/>");
+              + "\" value=\"" + Html.escape(facilityId) + "\" disabled/>");
           out.println("      <label>Facility Id</label>");
         }
         out.println("      <br/>");

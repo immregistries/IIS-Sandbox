@@ -116,7 +116,7 @@ public class CovidGenerateServlet extends HttpServlet {
           out.print(
               "<textarea cols=\"80\" rows=\"30\" style=\"white-space: nowrap;  overflow: auto;\">");
           for (int i = 0; i < messageCount; i++) {
-            out.print(TestCovidReporting.createHL7Message(options));
+            out.print(Html.escape(TestCovidReporting.createHL7Message(options)));
           }
           out.println("</textarea>");
         }

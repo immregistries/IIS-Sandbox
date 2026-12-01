@@ -77,17 +77,17 @@ public class VXUDownloadFormServlet extends HttpServlet {
           "    <form method=\"POST\" action=\"VXUDownloadForm\" class=\"w3-container w3-card-4\">");
       out.println("          <label>Start Date</label>");
       out.println("          <input class=\"w3-input\" type=\"text\" name=\""
-          + VXUDownloadGenerator.PARAM_DATE_START + "\" value=\"" + generator.getDateStartString()
-          + "\"/>");
+          + VXUDownloadGenerator.PARAM_DATE_START + "\" value=\""
+          + Html.escape(generator.getDateStartString()) + "\"/>");
       out.println("          <label>End Date</label>");
       out.println("          <input class=\"w3-input\" type=\"text\" name=\""
-          + VXUDownloadGenerator.PARAM_DATE_END + "\" value=\"" + generator.getDateEndString()
-          + "\"/>");
+          + VXUDownloadGenerator.PARAM_DATE_END + "\" value=\""
+          + Html.escape(generator.getDateEndString()) + "\"/>");
       out.println("          <label>End Date</label>");
       out.println("          <label>CVX Codes to Include</label>");
       out.println("          <input class=\"w3-input\" type=\"text\" name=\""
-          + VXUDownloadGenerator.PARAM_CVX_CODES + "\" value=\"" + generator.getCvxCodes()
-          + "\"/>");
+          + VXUDownloadGenerator.PARAM_CVX_CODES + "\" value=\""
+          + Html.escape(generator.getCvxCodes()) + "\"/>");
       out.println("          <label>Include PHI</label>");
       out.println("          <input class=\"w3-input\" type=\"checkbox\" name=\""
           + VXUDownloadGenerator.PARAM_INCLUDE_PHI + "\" value=\"Y\""

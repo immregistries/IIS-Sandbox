@@ -230,31 +230,31 @@ public class FhirTestServlet extends HttpServlet {
           out.println("  <tr>");
           out.println("    <td>Create</td>");
           out.println("    <td>POST</td>");
-          out.println("    <td><a href=\"" + patientUrl + "\">" + patientUrl + "</a></td>");
+          out.println("    <td><a href=\"" + Html.escape(patientUrl) + "\">" + Html.escape(patientUrl) + "</a></td>");
           out.println("  </tr>");
           out.println("  <tr>");
           out.println("    <td>Read</td>");
           out.println("    <td>GET</td>");
           out.println(
-              "    <td><a href=\"" + patientUrlWithId + "\">" + patientUrlWithId + "</a></td>");
+              "    <td><a href=\"" + Html.escape(patientUrlWithId) + "\">" + Html.escape(patientUrlWithId) + "</a></td>");
           out.println("  </tr>");
           out.println("  <tr>");
           out.println("    <td>Update</td>");
           out.println("    <td>PUT</td>");
           out.println(
-              "    <td><a href=\"" + patientUrlWithId + "\">" + patientUrlWithId + "</a></td>");
+              "    <td><a href=\"" + Html.escape(patientUrlWithId) + "\">" + Html.escape(patientUrlWithId) + "</a></td>");
           out.println("  </tr>");
           out.println("  <tr>");
           out.println("    <td>Delete</td>");
           out.println("    <td>DELETE</td>");
           out.println(
-              "    <td><a href=\"" + patientUrlWithId + "\">" + patientUrlWithId + "</a></td>");
+              "    <td><a href=\"" + Html.escape(patientUrlWithId) + "\">" + Html.escape(patientUrlWithId) + "</a></td>");
           out.println("  </tr>");
           out.println("  </tbody>");
           out.println("</table>");
-          out.println("<h4>" + format + "</h4>");
-          out.println("<textarea cols=\"80\" rows=\"15\">" + parser.encodeResourceToString(patient)
-              + "</textarea>");
+          out.println("<h4>" + Html.escape(format) + "</h4>");
+          out.println("<textarea cols=\"80\" rows=\"15\">"
+              + Html.escape(parser.encodeResourceToString(patient)) + "</textarea>");
         }
 
         int count = 0;
@@ -285,28 +285,28 @@ public class FhirTestServlet extends HttpServlet {
           out.println("  <tr>");
           out.println("    <td>Create</td>");
           out.println("    <td>POST</td>");
-          out.println("    <td><a href=\"" + immUrl + "\">" + immUrl + "</a></td>");
+          out.println("    <td><a href=\"" + Html.escape(immUrl) + "\">" + Html.escape(immUrl) + "</a></td>");
           out.println("  </tr>");
           out.println("  <tr>");
           out.println("    <td>Read</td>");
           out.println("    <td>GET</td>");
-          out.println("    <td><a href=\"" + immUrlWithId + "\">" + immUrlWithId + "</a></td>");
+          out.println("    <td><a href=\"" + Html.escape(immUrlWithId) + "\">" + Html.escape(immUrlWithId) + "</a></td>");
           out.println("  </tr>");
           out.println("  <tr>");
           out.println("    <td>Update</td>");
           out.println("    <td>PUT</td>");
-          out.println("    <td><a href=\"" + immUrlWithId + "\">" + immUrlWithId + "</a></td>");
+          out.println("    <td><a href=\"" + Html.escape(immUrlWithId) + "\">" + Html.escape(immUrlWithId) + "</a></td>");
           out.println("  </tr>");
           out.println("  <tr>");
           out.println("    <td>Delete</td>");
           out.println("    <td>DELETE</td>");
-          out.println("    <td><a href=\"" + immUrlWithId + "\">" + immUrlWithId + "</a></td>");
+          out.println("    <td><a href=\"" + Html.escape(immUrlWithId) + "\">" + Html.escape(immUrlWithId) + "</a></td>");
           out.println("  </tr>");
           out.println("  </tbody>");
           out.println("</table>");
-          out.println("<h4>" + format + "</h4>");
+          out.println("<h4>" + Html.escape(format) + "</h4>");
           out.println("<textarea cols=\"80\" rows=\"15\">"
-              + parser.encodeResourceToString(immunization) + "</textarea>");
+              + Html.escape(parser.encodeResourceToString(immunization)) + "</textarea>");
         }
 
         out.println("<h2>Setup</h2>");
@@ -315,13 +315,13 @@ public class FhirTestServlet extends HttpServlet {
         out.println("    <div class=\"w3-container w3-card-4\">");
         out.println("      <label>VXU Message</label>");
         out.println("      <textarea class=\"w3-input\" name=\"" + PARAM_MESSAGE
-            + "\" rows=\"15\" cols=\"160\">" + message + "</textarea></td>");
+            + "\" rows=\"15\" cols=\"160\">" + Html.escape(message) + "</textarea></td>");
         out.println("      <label>Regenerate</label>");
         out.println("      <input class=\"w3-input\" type=\"checkbox\" name=\"" + PARAM_NEW
             + "\" value=\"True\"/>");
         out.println("      <label>Base URL</label>");
         out.println("      <input class=\"w3-input\" type=\"text\" name=\"" + PARAM_BASE_URL
-            + "\" value=\"" + baseUrl + "\"/>");
+            + "\" value=\"" + Html.escape(baseUrl) + "\"/>");
         out.println("      <label>JSON</label>");
         out.println(
             "      <input class=\"w3-input\" type=\"radio\" name=\"" + PARAM_FORMAT + "\" value=\""

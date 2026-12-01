@@ -76,7 +76,7 @@ public class QueryConverterServlet extends HttpServlet {
           out.println("      <h3>Query (QBP) Message</h3>");
         }
         out.println("      <textarea class=\"w3-input\" name=\"" + PARAM_MESSAGE
-            + "\" rows=\"15\" cols=\"160\">" + message + "</textarea></td>");
+            + "\" rows=\"15\" cols=\"160\">" + Html.escape(message) + "</textarea></td>");
         out.println("    <div class=\"w3-container w3-half w3-margin-top\">");
 
         if (queryConverter == null) {

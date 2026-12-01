@@ -184,7 +184,7 @@ public class VciServlet extends HttpServlet {
             "      <textarea class=\"w3-input\" name=\""
                 + PARAM_MESSAGE
                 + "\" rows=\"15\" cols=\"160\">"
-                + EXAMPLE_RSP
+                + Html.escape(EXAMPLE_RSP)
                 + "</textarea></td>");
         out.println("    <div class=\"w3-container w3-half w3-margin-top\">");
         out.println("    <div class=\"w3-container w3-card-4\">");
@@ -199,7 +199,7 @@ public class VciServlet extends HttpServlet {
             "      <textarea class=\"w3-input\" name=\""
                 + PARAM_MESSAGE
                 + "\" rows=\"15\" cols=\"160\">"
-                + message
+                + Html.escape(message)
                 + "</textarea></td>");
         out.println("    <div class=\"w3-container w3-half w3-margin-top\">");
         out.println(
@@ -213,7 +213,7 @@ public class VciServlet extends HttpServlet {
             "      <textarea class=\"w3-input\" name=\""
                 + PARAM_MESSAGE
                 + "\" rows=\"15\" cols=\"160\">"
-                + message
+                + Html.escape(message)
                 + "</textarea></td>");
         out.println("    <div class=\"w3-container w3-half w3-margin-top\">");
         out.println(
