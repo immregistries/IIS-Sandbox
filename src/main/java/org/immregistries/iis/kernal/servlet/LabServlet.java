@@ -197,7 +197,7 @@ public class LabServlet extends HttpServlet {
 
       if (messageError != null) {
         out.println("  <div class=\"w3-panel w3-red\">");
-        out.println("    <p>" + messageError + "</p>");
+        out.println("    <p>" + Html.escape(messageError) + "</p>");
         out.println("  </div>");
       }
       if (messageConfirmation != null) {
@@ -209,13 +209,13 @@ public class LabServlet extends HttpServlet {
       out.println("    <h2>Convert Lab Message (ORU^R01) with SARS-CoV-2 Results to VXU</h2>");
       out.println("    <form method=\"POST\" action=\"lab\" class=\"w3-container w3-card-4\">");
       out.println("      <textarea class=\"w3-input\" name=\"" + PARAM_MESSAGE
-          + "\" rows=\"15\" cols=\"160\">" + message + "</textarea></td>");
+          + "\" rows=\"15\" cols=\"160\">" + Html.escape(message) + "</textarea></td>");
       out.println(
           "          <input class=\"w3-button w3-section w3-teal w3-ripple\" type=\"submit\" name=\""
               + PARAM_ACTION + "\" value=\"" + ACTION_CONVERT + "\"/>");
       if (messageVxu != null) {
         out.println("      <textarea class=\"w3-input\" name=\"" + PARAM_MESSAGE_VXU
-            + "\" rows=\"15\" cols=\"160\">" + messageVxu + "</textarea></td>");
+            + "\" rows=\"15\" cols=\"160\">" + Html.escape(messageVxu) + "</textarea></td>");
       }
       out.println("    </form>");
       out.println("    </div>");

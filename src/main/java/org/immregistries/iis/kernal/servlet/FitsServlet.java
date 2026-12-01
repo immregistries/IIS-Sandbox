@@ -67,10 +67,10 @@ public class FitsServlet extends HttpServlet {
         out.println("  <body>");
         out.println("    <h1>FITS HL7 Read Inspector</h1>");
         out.println("    <form method=\"POST\" action=\"fits\">");
-        out.println("    <textarea name=\"" + RSP_MESSAGE + "\"\" cols=\"80\" rows=\"30\">" + rsp
-            + "</textarea><br/>");
+        out.println("    <textarea name=\"" + RSP_MESSAGE + "\"\" cols=\"80\" rows=\"30\">"
+            + Html.escape(rsp) + "</textarea><br/>");
         out.println("    JUnit Name (no spaces): <input type=\"text\" name=\"" + MESSAGE_NAME
-            + "\"\" size=\"25\" value=\"" + messageName + "\"/><br/>");
+            + "\"\" size=\"25\" value=\"" + Html.escape(messageName) + "\"/><br/>");
         out.println("      <input type=\"submit\" name=\"sumbit\" value=\"Submit\"/>");
         out.println("    </form>");
         if (rsp.length() > 4) {
@@ -119,9 +119,9 @@ public class FitsServlet extends HttpServlet {
             out.println("  <td style=\"background-color: " + color + ";\">"
                 + parseDebugLine.getLineStatus() + "</td>");
             out.println("  <td style=\"background-color: " + color + ";\">"
-                + parseDebugLine.getLine() + "</td>");
+                + Html.escape(parseDebugLine.getLine()) + "</td>");
             out.println("  <td style=\"background-color: " + color + ";\">"
-                + parseDebugLine.getLineStatusReason() + "</td>");
+                + Html.escape(parseDebugLine.getLineStatusReason()) + "</td>");
             out.println("</tr>");
           }
           out.println("</table>");

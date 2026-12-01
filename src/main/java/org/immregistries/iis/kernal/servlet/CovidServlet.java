@@ -105,7 +105,7 @@ public class CovidServlet extends HttpServlet {
 
       if (messageError != null) {
         out.println("  <div class=\"w3-panel w3-red\">");
-        out.println("    <p>" + messageError + "</p>");
+        out.println("    <p>" + Html.escape(messageError) + "</p>");
         out.println("  </div>");
       }
       out.println("    <div class=\"w3-container w3-card-4\">");
@@ -113,14 +113,14 @@ public class CovidServlet extends HttpServlet {
       out.println("    <form method=\"POST\" action=\"covid\" class=\"w3-container w3-card-4\">");
       out.println("          <label>Start Date</label>");
       out.println("          <input class=\"w3-input\" type=\"text\" name=\"" + PARAM_DATE_START
-          + "\" value=\"" + dateStartString + "\"/>");
+          + "\" value=\"" + Html.escape(dateStartString) + "\"/>");
       out.println("          <label>End Date</label>");
       out.println("          <input class=\"w3-input\" type=\"text\" name=\"" + PARAM_DATE_END
-          + "\" value=\"" + dateEndString + "\"/>");
+          + "\" value=\"" + Html.escape(dateEndString) + "\"/>");
       out.println("          <label>End Date</label>");
       out.println("          <label>CVX Codes to Include</label>");
       out.println("          <input class=\"w3-input\" type=\"text\" name=\"" + PARAM_CVX_CODES
-          + "\" value=\"" + cvxCodes + "\"/>");
+          + "\" value=\"" + Html.escape(cvxCodes) + "\"/>");
       out.println("          <label>Include PHI</label>");
       out.println("          <input class=\"w3-input\" type=\"checkbox\" name=\""
           + PARAM_INCLUDE_PHI + "\" value=\"Y\"" + (includePhi ? " checked" : "") + "/>");

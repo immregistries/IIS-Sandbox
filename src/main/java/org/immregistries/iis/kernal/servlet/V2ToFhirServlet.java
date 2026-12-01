@@ -111,7 +111,7 @@ public class V2ToFhirServlet extends HttpServlet {
 
         String serialized = parser.encodeResourceToString(bundle);
         out.println("<h3>JSON</h3>");
-        out.println("<textarea cols=\"100\" rows=\"30\">" + serialized + "</textarea>");
+        out.println("<textarea cols=\"100\" rows=\"30\">" + Html.escape(serialized) + "</textarea>");
 
       } catch (Exception e) {
         out.println("<h3>Exception Thrown</h3>");

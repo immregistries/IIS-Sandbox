@@ -149,15 +149,15 @@ public class VacDedupServlet extends HttpServlet {
           }
           out.println("        <tr>");
           out.println("          <td><input type=\"text\" name=\"" + PARAM_DATE + i + "\" value=\""
-              + dateString + "\" size=\"10\"/></td>");
+              + Html.escape(dateString) + "\" size=\"10\"/></td>");
           out.println("          <td><input type=\"text\" name=\"" + PARAM_CVX + i + "\" value=\""
-              + cvx + "\" size=\"3\"/></td>");
+              + Html.escape(cvx) + "\" size=\"3\"/></td>");
           out.println("          <td><input type=\"text\" name=\"" + PARAM_MVX + i + "\" value=\""
-              + mvx + "\" size=\"3\"/></td>");
+              + Html.escape(mvx) + "\" size=\"3\"/></td>");
           out.println("          <td><input type=\"text\" name=\"" + PARAM_LOT + i + "\" value=\""
-              + lot + "\" size=\"9\"/></td>");
+              + Html.escape(lot) + "\" size=\"9\"/></td>");
           out.println("          <td><input type=\"text\" name=\"" + PARAM_ORG + i + "\" value=\""
-              + org + "\" size=\"12\"/></td>");
+              + Html.escape(org) + "\" size=\"12\"/></td>");
           out.println("          <td>");
           printSource(out, i, source, ImmunizationSource.SOURCE);
           printSource(out, i, source, ImmunizationSource.HISTORICAL);

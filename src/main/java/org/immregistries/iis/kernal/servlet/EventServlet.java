@@ -102,20 +102,20 @@ public class EventServlet extends PopServlet {
         OrgAccess orgAccess = (OrgAccess) session.getAttribute("orgAccess");
         if (orgAccess == null) {
           out.println("      <input class=\"w3-input\" type=\"text\" name=\"" + PARAM_USERID
-              + "\" value=\"" + userId + "\"/>");
+              + "\" value=\"" + Html.escape(userId) + "\"/>");
           out.println("      <label>User Id</label>");
           out.println("      <input class=\"w3-input\" type=\"password\" name=\"" + PARAM_PASSWORD
               + "\"/>");
           out.println("      <label>Password</label>");
           out.println("      <input class=\"w3-input\" type=\"text\" name=\"" + PARAM_FACILITYID
-              + "\" value=\"" + facilityId + "\"/>");
+              + "\" value=\"" + Html.escape(facilityId) + "\"/>");
           out.println("      <label>Facility Id</label>");
         } else {
           out.println("      <input class=\"w3-input\" type=\"text\" name=\"" + PARAM_USERID
-              + "\" value=\"" + userId + "\"/ disabled>");
+              + "\" value=\"" + Html.escape(userId) + "\"/ disabled>");
           out.println("      <label>User Id</label>");
           out.println("      <input class=\"w3-input\" type=\"text\" name=\"" + PARAM_FACILITYID
-              + "\" value=\"" + facilityId + "\" disabled/>");
+              + "\" value=\"" + Html.escape(facilityId) + "\" disabled/>");
           out.println("      <label>Facility Id</label>");
         }
         out.println("      <h3>Patient</h3>");

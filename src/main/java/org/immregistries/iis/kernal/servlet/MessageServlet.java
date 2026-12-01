@@ -125,13 +125,13 @@ public class MessageServlet extends HttpServlet {
         out.println(
             "    <form method=\"POST\" action=\"message\" class=\"w3-container w3-card-4\">");
         out.println("      <input class=\"w3-input\" type=\"text\" name=\"" + PARAM_USERID
-            + "\" value=\"" + userId + "\" required/>");
+            + "\" value=\"" + Html.escape(userId) + "\" required/>");
         out.println("          <label>User Id</label>");
         out.println("          <input class=\"w3-input\" type=\"password\" name=\"" + PARAM_PASSWORD
             + "\" value=\"\"/>");
         out.println("          <label>Password</label>");
         out.println("          <input class=\"w3-input\" type=\"text\" name=\"" + PARAM_FACILITYID
-            + "\" value=\"" + facilityId + "\"/>");
+            + "\" value=\"" + Html.escape(facilityId) + "\"/>");
         out.println("          <label>Facility Id</label><br/>");
         out.println(
             "          <input class=\"w3-button w3-section w3-teal w3-ripple\" type=\"submit\" name=\""
@@ -149,7 +149,7 @@ public class MessageServlet extends HttpServlet {
         out.println(
             "    <form method=\"GET\" action=\"message\" class=\"w3-container w3-card-4\">");
         out.println("      <input class=\"w3-input\" type=\"text\" name=\"" + PARAM_SEARCH
-            + "\" value=\"" + search + "\"/>");
+            + "\" value=\"" + Html.escape(search) + "\"/>");
         out.println(
             "          <input class=\"w3-button w3-section w3-teal w3-ripple\" type=\"submit\" name=\""
                 + PARAM_ACTION + "\" value=\"" + ACTION_SEARCH + "\"/>");

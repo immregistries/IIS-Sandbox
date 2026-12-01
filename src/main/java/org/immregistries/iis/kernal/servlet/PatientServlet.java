@@ -112,14 +112,14 @@ public class PatientServlet extends HttpServlet {
         out.println(
             "    <form method=\"GET\" action=\"patient\" class=\"w3-container w3-card-4\">");
         out.println("      <input class=\"w3-input\" type=\"text\" name=\""
-            + PARAM_PATIENT_NAME_LAST + "\" value=\"" + patientNameLast + "\"/>");
+            + PARAM_PATIENT_NAME_LAST + "\" value=\"" + Html.escape(patientNameLast) + "\"/>");
         out.println("      <label>Last Name</label>");
         out.println("      <input class=\"w3-input\" type=\"text\" name=\""
-            + PARAM_PATIENT_NAME_FIRST + "\" value=\"" + patientNameFirst + "\"/>");
+            + PARAM_PATIENT_NAME_FIRST + "\" value=\"" + Html.escape(patientNameFirst) + "\"/>");
         out.println("      <label>First Name</label>");
         out.println("      <input class=\"w3-input\" type=\"text\" name=\""
-            + PARAM_PATIENT_REPORTED_EXTERNAL_LINK + "\" value=\"" + patientReportedExternalLink
-            + "\"/>");
+            + PARAM_PATIENT_REPORTED_EXTERNAL_LINK + "\" value=\""
+            + Html.escape(patientReportedExternalLink) + "\"/>");
         out.println("      <label>Medical Record Number</label><br/>");
         out.println(
             "          <input class=\"w3-button w3-section w3-teal w3-ripple\" type=\"submit\" name=\""
