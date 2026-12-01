@@ -4,6 +4,7 @@ import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.PrintWriter;
 import java.io.StringReader;
+import java.io.StringWriter;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -86,7 +87,7 @@ public class FitsServlet extends HttpServlet {
           c.readRSP(forecastActualList, testCase, softwareResult, rsp, parseDebugLineList);
 
           out.println("<pre>");
-          ForecastResultPrinter.printOutResultInFixedWidth(forecastActualList, testCase, out);
+          out.print(Html.escape(renderForecastText(forecastActualList, testCase)));
           out.println("</pre>");
 
           out.println("<table border=\"1\" cellpadding=\"3\" cellspacing=\"0\">");
@@ -314,13 +315,40 @@ public class FitsServlet extends HttpServlet {
     out.close();
   }
 
+  /**
+   * Renders the fixed-width forecast text as plain text. The caller must escape it before writing
+   * it into HTML, because it contains values read from the posted RSP.
+   */
+  static String renderForecastText(List<ForecastActual> forecastActualList, TestCase testCase) {
+    StringWriter stringWriter = new StringWriter();
+    PrintWriter printWriter = new PrintWriter(stringWriter);
+    ForecastResultPrinter.printOutResultInFixedWidth(forecastActualList, testCase, printWriter);
+    printWriter.flush();
+    return stringWriter.toString();
+  }
+
   public void printCode(PrintWriter out, String rsp, String messageName,
       List<ForecastActual> forecastActualList, TestCase testCase) throws IOException {
-    out.println("<h3>JUnit test for " + messageName + "</h3>");
+    out.println("<h3>JUnit test for " + Html.escape(messageName) + "</h3>");
     out.println("<pre>");
-    out.println("exampleMap.put(\"" + messageName + "\", RSP_" + messageName.toUpperCase() + ");");
+    out.print(Html.escape("exampleMap.put(\"" + messageName + "\", RSP_"
+        + messageName.toUpperCase() + ");\n"));
     out.println("</pre>");
     out.println("<pre>");
+    StringWriter stringWriter = new StringWriter();
+    PrintWriter code = new PrintWriter(stringWriter);
+    printCodeText(code, rsp, messageName, forecastActualList, testCase);
+    code.flush();
+    out.print(Html.escape(stringWriter.toString()));
+    out.println("</pre>");
+  }
+
+  /**
+   * Writes the generated JUnit source as plain text. Values read from the posted RSP appear in it,
+   * so the caller must escape the result before writing it into HTML.
+   */
+  private void printCodeText(PrintWriter out, String rsp, String messageName,
+      List<ForecastActual> forecastActualList, TestCase testCase) throws IOException {
     out.println("  private static final String RSP_" + messageName.toUpperCase() + " = \"\" ");
     BufferedReader in = new BufferedReader(new StringReader(rsp));
     String line;
@@ -339,7 +367,7 @@ public class FitsServlet extends HttpServlet {
     out.println("  @Test");
     out.println("  public void testRSP_" + messageName + "() throws Exception {");
     out.println(
-        "    List&lt;ForecastActual&gt; forecastActualList = new ArrayList&lt;ForecastActual&gt;();");
+        "    List<ForecastActual> forecastActualList = new ArrayList<ForecastActual>();");
     out.println(
         "    TestCase testCase = run(forecastActualList, RSP_" + messageName.toUpperCase() + ");");
     SimpleDateFormat sdf = new SimpleDateFormat("MM/dd/yyyy");
@@ -417,7 +445,6 @@ public class FitsServlet extends HttpServlet {
     }
     out.println("  }");
     in.close();
-    out.println("</pre>");
   }
 
   @Override
