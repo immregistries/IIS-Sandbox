@@ -52,7 +52,7 @@ import ca.uhn.fhir.parser.IParser;
 @SuppressWarnings("serial")
 public class FhirTestServlet extends HttpServlet {
 
-  private static final String PARAM_BASE_URL = "baseUrl";
+  static final String PARAM_BASE_URL = "baseUrl";
   private static final String PARAM_MESSAGE = "message";
   private static final String PARAM_FORMAT = "format";
   private static final String PARAM_NEW = "new";
@@ -197,18 +197,16 @@ public class FhirTestServlet extends HttpServlet {
         Patient patient = new Patient();
         createPatientResource(pr, patient);
 
-        String baseUrl = req.getParameter(BASE_URL);
-        if (baseUrl == null) {
-          String tenantId = "tenantId";
-          if (orgAccess != null) {
-            tenantId = orgAccess.getOrg().getOrganizationName();
-          }
-          tenantId = URLEncoder.encode(tenantId, "UTF-8");
-          baseUrl = BASE_URL + "/" + tenantId + "/";
+        String tenantId = "tenantId";
+        if (orgAccess != null) {
+          tenantId = orgAccess.getOrg().getOrganizationName();
         }
+        tenantId = URLEncoder.encode(tenantId, "UTF-8");
+        String defaultBaseUrl = BASE_URL + "/" + tenantId + "/";
+        String baseUrl = resolveBaseUrl(req.getParameter(PARAM_BASE_URL), defaultBaseUrl);
 
         out.println("<h2>FHIR Test Endpoint</h2>");
-        out.println("<p>" + baseUrl + "</p>");
+        out.println("<p>" + Html.escape(baseUrl) + "</p>");
         if (orgAccess == null) {
           out.println(
               "    <div class=\"w3-panel w3-yellow\"><p class=\"w3-left-align\">You will need to place the IIS Sandbox Facility Id where the tenantId is indicated. </p></div>");
@@ -230,25 +228,25 @@ public class FhirTestServlet extends HttpServlet {
           out.println("  <tr>");
           out.println("    <td>Create</td>");
           out.println("    <td>POST</td>");
-          out.println("    <td><a href=\"" + Html.escape(patientUrl) + "\">" + Html.escape(patientUrl) + "</a></td>");
+          out.println("    <td>" + Html.anchor(patientUrl) + "</td>");
           out.println("  </tr>");
           out.println("  <tr>");
           out.println("    <td>Read</td>");
           out.println("    <td>GET</td>");
           out.println(
-              "    <td><a href=\"" + Html.escape(patientUrlWithId) + "\">" + Html.escape(patientUrlWithId) + "</a></td>");
+              "    <td>" + Html.anchor(patientUrlWithId) + "</td>");
           out.println("  </tr>");
           out.println("  <tr>");
           out.println("    <td>Update</td>");
           out.println("    <td>PUT</td>");
           out.println(
-              "    <td><a href=\"" + Html.escape(patientUrlWithId) + "\">" + Html.escape(patientUrlWithId) + "</a></td>");
+              "    <td>" + Html.anchor(patientUrlWithId) + "</td>");
           out.println("  </tr>");
           out.println("  <tr>");
           out.println("    <td>Delete</td>");
           out.println("    <td>DELETE</td>");
           out.println(
-              "    <td><a href=\"" + Html.escape(patientUrlWithId) + "\">" + Html.escape(patientUrlWithId) + "</a></td>");
+              "    <td>" + Html.anchor(patientUrlWithId) + "</td>");
           out.println("  </tr>");
           out.println("  </tbody>");
           out.println("</table>");
@@ -285,22 +283,22 @@ public class FhirTestServlet extends HttpServlet {
           out.println("  <tr>");
           out.println("    <td>Create</td>");
           out.println("    <td>POST</td>");
-          out.println("    <td><a href=\"" + Html.escape(immUrl) + "\">" + Html.escape(immUrl) + "</a></td>");
+          out.println("    <td>" + Html.anchor(immUrl) + "</td>");
           out.println("  </tr>");
           out.println("  <tr>");
           out.println("    <td>Read</td>");
           out.println("    <td>GET</td>");
-          out.println("    <td><a href=\"" + Html.escape(immUrlWithId) + "\">" + Html.escape(immUrlWithId) + "</a></td>");
+          out.println("    <td>" + Html.anchor(immUrlWithId) + "</td>");
           out.println("  </tr>");
           out.println("  <tr>");
           out.println("    <td>Update</td>");
           out.println("    <td>PUT</td>");
-          out.println("    <td><a href=\"" + Html.escape(immUrlWithId) + "\">" + Html.escape(immUrlWithId) + "</a></td>");
+          out.println("    <td>" + Html.anchor(immUrlWithId) + "</td>");
           out.println("  </tr>");
           out.println("  <tr>");
           out.println("    <td>Delete</td>");
           out.println("    <td>DELETE</td>");
-          out.println("    <td><a href=\"" + Html.escape(immUrlWithId) + "\">" + Html.escape(immUrlWithId) + "</a></td>");
+          out.println("    <td>" + Html.anchor(immUrlWithId) + "</td>");
           out.println("  </tr>");
           out.println("  </tbody>");
           out.println("</table>");
@@ -352,6 +350,37 @@ public class FhirTestServlet extends HttpServlet {
     HomeServlet.doFooter(out, session);
     out.flush();
     out.close();
+  }
+
+
+  /**
+   * Returns the trimmed URL when it uses an http or https scheme; otherwise
+   * returns null so the caller can fall back to a default.
+   */
+  static String sanitizeBaseUrl(String requested) {
+    if (requested == null) {
+      return null;
+    }
+    String trimmed = requested.trim();
+    if (trimmed.isEmpty()) {
+      return null;
+    }
+    if (Html.isHttpOrHttpsUrl(trimmed)) {
+      return trimmed;
+    }
+    return null;
+  }
+
+  /**
+   * Returns a sanitized user-supplied base URL, or {@code defaultBaseUrl} when
+   * the value is missing, blank, or uses a scheme other than http or https.
+   */
+  static String resolveBaseUrl(String requested, String defaultBaseUrl) {
+    String sanitized = sanitizeBaseUrl(requested);
+    if (sanitized != null) {
+      return sanitized;
+    }
+    return defaultBaseUrl;
   }
 
   private Date getDateSafe(String value) throws ParseException {
