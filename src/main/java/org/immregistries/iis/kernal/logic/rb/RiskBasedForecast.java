@@ -181,25 +181,66 @@ public class RiskBasedForecast {
     return obxSetId;
   }
 
-  /**
-   * One ERR segment (warning) per unrecognized condition. The query is not rejected, the condition
-   * is just ignored. ERR-2 points at OBX-3 of the submitted condition, ERR-3 is 207, ERR-5 is 2207
-   * (invalid value set) and ERR-6 echoes the submitted OBX-3 with HL7 escaping.
-   */
-  public static String writeErrors(List<ContextualCondition> unknown) {
-    StringBuilder sb = new StringBuilder();
-    for (ContextualCondition condition : unknown) {
-      String message;
-      if (!isCodeSystemOk(condition)) {
-        message = "Contextual condition code system '" + condition.getCodeSystem()
-            + "' is not recognized (expected 99CDS), condition '" + condition.getCode()
-            + "' was ignored";
-      } else {
-        message = "Contextual condition code '" + condition.getCode()
-            + "' is not recognized, it was ignored";
+  /** What happened to one submitted contextual condition. */
+  public enum Disposition {
+    /** Understood and it changed a forecast: returned as a reason for recommendation. */
+    IMPACTED,
+    /** Understood and considered, but it changed no forecast: nothing is returned. */
+    NO_IMPACT,
+    /** Understood, but the script does not use it: returned as a warning ERR. */
+    NOT_CONSIDERED,
+    /** Unknown code or code system: returned as a warning ERR. */
+    UNRECOGNIZED
+  }
+
+  /** Decides the disposition of a condition, given the recommendations built from the query. */
+  public static Disposition classify(ContextualCondition condition,
+      List<Recommendation> recommendations) {
+    if (!isCodeSystemOk(condition) || !RiskBasedScript.isKnownCode(condition.getCode())) {
+      return Disposition.UNRECOGNIZED;
+    }
+    for (Recommendation recommendation : recommendations) {
+      if (recommendation.reasons.contains(condition)) {
+        return Disposition.IMPACTED;
       }
-      appendErr(sb, "OBX^" + condition.getObxPosition() + "^3", ERR3_APPLICATION_ERROR,
-          ERR5_INVALID_VALUE_SET, condition, message);
+    }
+    if (!RiskBasedScript.isUsed(condition.getCode())) {
+      return Disposition.NOT_CONSIDERED;
+    }
+    return Disposition.NO_IMPACT;
+  }
+
+  /**
+   * One warning ERR segment per condition that was not recognized or not considered, in query
+   * order. The query is not rejected. Impacted conditions are returned as reasons in the forecast
+   * and conditions with no impact are not returned.
+   *
+   * Unrecognized: ERR-2 points at OBX-3, ERR-3 is 207, ERR-5 is 2207 (invalid value set). Not
+   * considered: ERR-2 is the OBX segment, ERR-3 is 207, ERR-5 is 8 (data was ignored). ERR-6 echoes
+   * the submitted OBX-3 with HL7 escaping.
+   */
+  public static String writeErrors(List<ContextualCondition> conditions,
+      List<Recommendation> recommendations) {
+    StringBuilder sb = new StringBuilder();
+    for (ContextualCondition condition : conditions) {
+      Disposition disposition = classify(condition, recommendations);
+      if (disposition == Disposition.UNRECOGNIZED) {
+        String message;
+        if (!isCodeSystemOk(condition)) {
+          message = "Contextual condition code system '" + condition.getCodeSystem()
+              + "' is not recognized (expected 99CDS), condition '" + condition.getCode()
+              + "' was ignored";
+        } else {
+          message = "Contextual condition code '" + condition.getCode()
+              + "' is not recognized, it was ignored";
+        }
+        appendErr(sb, "OBX^" + condition.getObxPosition() + "^3", ERR3_APPLICATION_ERROR,
+            ERR5_INVALID_VALUE_SET, condition, message);
+      } else if (disposition == Disposition.NOT_CONSIDERED) {
+        appendErr(sb, "OBX^" + condition.getObxPosition(), ERR3_APPLICATION_ERROR,
+            ERR5_DATA_IGNORED, condition, "Contextual condition '" + condition.getCode()
+                + "' is understood but is not used by this forecast, it was ignored");
+      }
     }
     return sb.toString();
   }
