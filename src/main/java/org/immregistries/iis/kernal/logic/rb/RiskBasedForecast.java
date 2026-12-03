@@ -124,6 +124,9 @@ public class RiskBasedForecast {
    * recommendation. The caller prints the ORC before this. Returns an empty string when there are
    * no recommendations.
    *
+   * Order inside a recommendation group: vaccine type, status in series, one reason per condition,
+   * category, schedule used, then the dates last.
+   *
    * The date observations are 30981-5 earliest, 30980-7 recommended and 59777-3 latest. 59778-1 is
    * the overdue date; the script has no overdue rule, so it never sends it.
    */
@@ -141,19 +144,6 @@ public class RiskBasedForecast {
           recommendation.cvx + "^" + recommendation.cvxLabel + "^CVX");
       obxSetId = obx(sb, obxSetId, "CE", "59783-1^Status in series^LN", obsSubId,
           recommendation.status[0] + "^" + recommendation.status[1] + "^LN");
-      if (recommendation.earliest != null) {
-        obxSetId = obx(sb, obxSetId, "DT", "30981-5^Earliest date^LN", obsSubId,
-            sdf.format(recommendation.earliest));
-        obxSetId = obx(sb, obxSetId, "DT", "30980-7^Recommended date^LN", obsSubId,
-            sdf.format(recommendation.recommended));
-        obxSetId = obx(sb, obxSetId, "DT", "59777-3^Latest date^LN", obsSubId,
-            sdf.format(recommendation.latest));
-      }
-      obxSetId = obx(sb, obxSetId, "CE", SCHEDULE_USED_LOINC + "^Schedule used^LN", obsSubId,
-          SCHEDULE_USED_VALUE);
-      obxSetId = obx(sb, obxSetId, "CE",
-          CATEGORY_LOINC + "^" + CATEGORY_LOINC_LABEL + "^LN", obsSubId,
-          recommendation.category[0] + "^" + recommendation.category[1] + "^" + CATEGORY_TABLE);
       for (ContextualCondition reason : recommendation.reasons) {
         String description = reason.getDescription();
         if (description.equals("")) {
@@ -161,6 +151,19 @@ public class RiskBasedForecast {
         }
         obxSetId = obx(sb, obxSetId, "CE", REASON_LOINC + "^" + REASON_LABEL + "^LN", obsSubId,
             reason.getCode() + "^" + description + "^" + ContextualCondition.CODE_SYSTEM);
+      }
+      obxSetId = obx(sb, obxSetId, "CE",
+          CATEGORY_LOINC + "^" + CATEGORY_LOINC_LABEL + "^LN", obsSubId,
+          recommendation.category[0] + "^" + recommendation.category[1] + "^" + CATEGORY_TABLE);
+      obxSetId = obx(sb, obxSetId, "CE", SCHEDULE_USED_LOINC + "^Schedule used^LN", obsSubId,
+          SCHEDULE_USED_VALUE);
+      if (recommendation.earliest != null) {
+        obxSetId = obx(sb, obxSetId, "DT", "30981-5^Earliest date^LN", obsSubId,
+            sdf.format(recommendation.earliest));
+        obxSetId = obx(sb, obxSetId, "DT", "30980-7^Recommended date^LN", obsSubId,
+            sdf.format(recommendation.recommended));
+        obxSetId = obx(sb, obxSetId, "DT", "59777-3^Latest date^LN", obsSubId,
+            sdf.format(recommendation.latest));
       }
     }
     return sb.toString();
