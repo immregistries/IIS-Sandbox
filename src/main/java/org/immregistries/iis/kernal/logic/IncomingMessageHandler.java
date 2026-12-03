@@ -1230,8 +1230,12 @@ public class IncomingMessageHandler {
     // Z45 (risk-based) carries contextual conditions in OBX segments after the QPD
     boolean riskBased = profileIdSubmitted.equals(QBP_Z45);
     List<ContextualCondition> contextualConditions = new ArrayList<ContextualCondition>();
+    List<RiskBasedForecast.Recommendation> riskBasedRecommendations =
+        new ArrayList<RiskBasedForecast.Recommendation>();
+    Date riskBasedToday = new Date();
     if (riskBased) {
       contextualConditions = ContextualConditionParser.parse(reader);
+      riskBasedRecommendations = RiskBasedForecast.build(contextualConditions, riskBasedToday);
       reader.resetPostion();
       reader.advanceToSegment("MSH");
     }
@@ -1322,9 +1326,9 @@ public class IncomingMessageHandler {
         printERRSegment(processingExceptionList.get(processingExceptionList.size() - 1), sb);
       }
       if (riskBased) {
-        // one warning per contextual condition that is not recognized, query is not rejected
-        sb.append(RiskBasedForecast
-            .writeErrors(RiskBasedForecast.findUnknown(contextualConditions)));
+        // one warning per contextual condition that is not recognized or not considered, the
+        // query is not rejected
+        sb.append(RiskBasedForecast.writeErrors(contextualConditions, riskBasedRecommendations));
       }
     }
     String profileName = "Request a Complete Immunization History";
@@ -1582,9 +1586,8 @@ public class IncomingMessageHandler {
       }
 
       if (riskBased) {
-        Date today = new Date();
-        String scripted = RiskBasedForecast.writeForecast(
-            RiskBasedForecast.build(contextualConditions, today), today, obxSetId, obsSubId);
+        String scripted = RiskBasedForecast.writeForecast(riskBasedRecommendations,
+            riskBasedToday, obxSetId, obsSubId);
         if (scripted.length() > 0) {
           printORC(orgAccess, sb, null, null, false);
           sb.append(scripted);

@@ -2,9 +2,11 @@ package org.immregistries.iis.kernal.logic.rb;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * The scripted (canned) risk-based forecast used for the RB demo. This is NOT a real forecaster:
@@ -33,10 +35,13 @@ public class RiskBasedScript {
   public static final String[] STATUS_IMMUNE = {"LA27183-5", "Immune"};
   public static final String[] STATUS_CONTRAINDICATED = {"LA4216-3", "Contraindicated"};
 
-  /** Placeholder 99VRC values. The draft lists Routine, SCDM and High-Risk but no codes yet. */
-  public static final String[] CATEGORY_ROUTINE = {"R", "Routine"};
-  public static final String[] CATEGORY_SCDM = {"S", "SCDM"};
-  public static final String[] CATEGORY_HIGH_RISK = {"H", "High-Risk"};
+  /**
+   * Vaccine recommendation category values (code system 99VRC). The concept code is the same as the
+   * concept name. The LOINC that identifies the category observation is not assigned yet.
+   */
+  public static final String[] CATEGORY_ROUTINE = {"Routine", "Routine"};
+  public static final String[] CATEGORY_SCDM = {"SCDM", "SCDM"};
+  public static final String[] CATEGORY_HIGH_RISK = {"High-Risk", "High-Risk"};
 
   public static class Rule {
     public String conditionCode;
@@ -57,6 +62,12 @@ public class RiskBasedScript {
 
   /** Condition codes the demo knows about, with a description. Others get an ERR in the RSP. */
   private static final Map<String, String> KNOWN_CODES = new LinkedHashMap<String, String>();
+
+  /**
+   * Condition codes the script reads: those with a rule, the date conditions the rules depend on
+   * and the extra conditions they echo. Other known codes are understood but not considered.
+   */
+  private static final Set<String> USED_CODES = new HashSet<String>();
 
   static {
     String[][] known = {{"007", "Patient is currently pregnant"}, {"170", "Onset of pregnancy"},
@@ -97,6 +108,14 @@ public class RiskBasedScript {
     // Extra rows to show the table is data driven.
     rule("045", "37", "Yellow Fever", STATUS_ON_SCHEDULE, CATEGORY_HIGH_RISK);
     rule("059", "85", "HepA", STATUS_ON_SCHEDULE, CATEGORY_HIGH_RISK);
+
+    for (Rule r : RULE_LIST) {
+      USED_CODES.add(r.conditionCode);
+      if (!r.dateConditionCode.equals("")) {
+        USED_CODES.add(r.dateConditionCode);
+      }
+      USED_CODES.addAll(r.alsoEchoCodes);
+    }
   }
 
   private static Rule rule(String conditionCode, String cvx, String cvxLabel, String[] status,
@@ -115,6 +134,11 @@ public class RiskBasedScript {
 
   public static List<Rule> getRules() {
     return Collections.unmodifiableList(RULE_LIST);
+  }
+
+  /** True when a rule reads this condition, as the trigger, a date input or an echoed reason. */
+  public static boolean isUsed(String code) {
+    return USED_CODES.contains(code);
   }
 
   public static boolean isKnownCode(String code) {
