@@ -97,8 +97,9 @@ public class RiskBasedForecastTest extends TestCase {
     List<ContextualCondition> unknown = RiskBasedForecast.findUnknown(conditions);
     assertEquals(1, unknown.size());
     String err = RiskBasedForecast.writeErrors(unknown);
-    assertEquals("ERR||OBX^2^3|103^Table value not found^HL70357|W||||"
-        + "Contextual condition code '999' is not recognized, it was ignored|\r", err);
+    assertEquals("ERR||OBX^2^3|207^Application internal error^HL70357|W|"
+        + "2207^Invalid value set^HL70533|999\\S\\Something odd\\S\\99CDS||"
+        + "Contextual condition code '999' is not recognized, it was ignored\r", err);
     // known condition still produces its forecast
     assertEquals(2, RiskBasedForecast.build(conditions, today).size());
   }

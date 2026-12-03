@@ -22,6 +22,10 @@ public class RiskBasedForecast {
   public static final String SCHEDULE_USED_VALUE = "VXC16^ACIP^CDCPHINVS";
   public static final String REASON_LOINC = "30982-3";
   public static final String REASON_LABEL = "Reason for Recommendation";
+  /** ERR-3 for a contextual condition problem, and the ERR-5 values used with it. */
+  public static final String ERR3_APPLICATION_ERROR = "207^Application internal error^HL70357";
+  public static final String ERR5_INVALID_VALUE_SET = "2207^Invalid value set^HL70533";
+  public static final String ERR5_DATA_IGNORED = "8^Data was ignored^HL70533";
 
   /** One recommendation (one OBX sub-ID group in the response). */
   public static class Recommendation {
@@ -179,22 +183,79 @@ public class RiskBasedForecast {
 
   /**
    * One ERR segment (warning) per unrecognized condition. The query is not rejected, the condition
-   * is just ignored.
+   * is just ignored. ERR-2 points at OBX-3 of the submitted condition, ERR-3 is 207, ERR-5 is 2207
+   * (invalid value set) and ERR-6 echoes the submitted OBX-3 with HL7 escaping.
    */
   public static String writeErrors(List<ContextualCondition> unknown) {
     StringBuilder sb = new StringBuilder();
     for (ContextualCondition condition : unknown) {
-      boolean codeSystemProblem = !isCodeSystemOk(condition);
-      sb.append("ERR||OBX^" + condition.getObxPosition() + "^3|103^Table value not found^HL70357|W||||");
-      if (codeSystemProblem) {
-        sb.append("Contextual condition code system '" + condition.getCodeSystem()
+      String message;
+      if (!isCodeSystemOk(condition)) {
+        message = "Contextual condition code system '" + condition.getCodeSystem()
             + "' is not recognized (expected 99CDS), condition '" + condition.getCode()
-            + "' was ignored");
+            + "' was ignored";
       } else {
-        sb.append("Contextual condition code '" + condition.getCode()
-            + "' is not recognized, it was ignored");
+        message = "Contextual condition code '" + condition.getCode()
+            + "' is not recognized, it was ignored";
       }
-      sb.append("|\r");
+      appendErr(sb, "OBX^" + condition.getObxPosition() + "^3", ERR3_APPLICATION_ERROR,
+          ERR5_INVALID_VALUE_SET, condition, message);
+    }
+    return sb.toString();
+  }
+
+  private static void appendErr(StringBuilder sb, String location, String hl7Error,
+      String applicationError, ContextualCondition condition, String message) {
+    sb.append("ERR||").append(location).append('|').append(hl7Error).append("|W|")
+        .append(applicationError).append('|').append(echoCondition(condition)).append("||")
+        .append(escapeHl7(message)).append('\r');
+  }
+
+  /** The submitted OBX-3 (code, description, code system) as an escaped single value. */
+  static String echoCondition(ContextualCondition condition) {
+    String[] parts = {condition.getCode(), condition.getDescription(), condition.getCodeSystem()};
+    int last = parts.length;
+    while (last > 1 && parts[last - 1].equals("")) {
+      last--;
+    }
+    StringBuilder sb = new StringBuilder();
+    for (int i = 0; i < last; i++) {
+      if (i > 0) {
+        sb.append("\\S\\");
+      }
+      sb.append(escapeHl7(parts[i]));
+    }
+    return sb.toString();
+  }
+
+  /** Escapes the HL7 delimiters so that a value can sit inside a single field component. */
+  public static String escapeHl7(String value) {
+    StringBuilder sb = new StringBuilder();
+    for (int i = 0; i < value.length(); i++) {
+      char c = value.charAt(i);
+      switch (c) {
+        case '\\':
+          sb.append("\\E\\");
+          break;
+        case '|':
+          sb.append("\\F\\");
+          break;
+        case '^':
+          sb.append("\\S\\");
+          break;
+        case '&':
+          sb.append("\\T\\");
+          break;
+        case '~':
+          sb.append("\\R\\");
+          break;
+        case '\r':
+        case '\n':
+          sb.append(' ');
+          break;
+        default:
+          sb.append(c);
+      }
     }
     return sb.toString();
   }
