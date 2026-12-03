@@ -96,12 +96,12 @@ public class MessageServlet extends HttpServlet {
       HomeServlet.doHeader(out, session);
       if (messageError != null) {
         out.println("  <div class=\"w3-panel w3-red\">");
-        out.println("    <p>" + messageError + "</p>");
+        out.println("    <p>" + Html.escape(messageError) + "</p>");
         out.println("  </div>");
       }
       if (messageConfirmation != null) {
         out.println("  <div class=\"w3-panel w3-green\">");
-        out.println("    <p>" + messageConfirmation + "</p>");
+        out.println("    <p>" + Html.escape(messageConfirmation) + "</p>");
         out.println("  </div>");
       }
 
@@ -140,7 +140,7 @@ public class MessageServlet extends HttpServlet {
         out.println("    </div>");
       } else {
         out.println("    <div class=\"w3-container w3-half w3-margin-top\">");
-        out.println("    <h2>" + orgAccess.getOrg().getOrganizationName() + "</h2>");
+        out.println("    <h2>" + Html.escape(orgAccess.getOrg().getOrganizationName()) + "</h2>");
         out.println("    <h3>Messages Recently Received</h3>");
         String search = req.getParameter(PARAM_SEARCH);
         if (search == null) {

@@ -88,8 +88,8 @@ public class HomeServlet extends HttpServlet {
                   + "These processing rules can be used to simulate specific IIS behavior. </p>");
           out.println("    <ul class=\"w3-ul w3-hoverable\">");
           for (ProcessingFlavor processingFlavor : ProcessingFlavor.values()) {
-            out.println("      <li>" + processingFlavor.getKey() + ": "
-                + processingFlavor.getBehaviorDescription() + "</li>");
+            out.println("      <li>" + Html.escape(processingFlavor.getKey()) + ": "
+                + Html.escape(processingFlavor.getBehaviorDescription()) + "</li>");
           }
 
           out.println("    </ul>");
@@ -107,17 +107,17 @@ public class HomeServlet extends HttpServlet {
               out.println("    <ul class=\"w3-ul w3-hoverable\">");
               for (OrgMaster orgMaster : orgMasterList) {
                 if (orgAccessMap == null || !orgAccessMap.containsKey(orgMaster.getOrgId())) {
-                  out.println("      <li>" + orgMaster.getOrganizationName() + "</li>");
+                  out.println("      <li>" + Html.escape(orgMaster.getOrganizationName()) + "</li>");
                 } else {
                   if (orgAccess.getOrg().equals(orgMaster)) {
                     out.println(
-                        "      <li>" + orgMaster.getOrganizationName() + " (selected)</li>");
+                        "      <li>" + Html.escape(orgMaster.getOrganizationName()) + " (selected)</li>");
                   } else {
                     String link = "message?" + MessageServlet.PARAM_ACTION + "="
                         + MessageServlet.ACTION_SWITCH + "&" + MessageServlet.PARAM_ORG_ID + "="
                         + orgMaster.getOrgId();
                     out.println("      <li> <a href=\"" + link + "\">"
-                        + orgMaster.getOrganizationName() + "</a></li>");
+                        + Html.escape(orgMaster.getOrganizationName()) + "</a></li>");
                   }
                 }
               }

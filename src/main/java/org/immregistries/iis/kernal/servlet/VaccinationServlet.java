@@ -65,7 +65,7 @@ public class VaccinationServlet extends PatientServlet {
 
       HomeServlet.doHeader(out, session);
 
-      out.println("    <h2>" + orgAccess.getOrg().getOrganizationName() + "</h2>");
+      out.println("    <h2>" + Html.escape(orgAccess.getOrg().getOrganizationName()) + "</h2>");
       PatientReported patientReportedSelected = vaccinationReported.getPatientReported();
 
       {
@@ -93,10 +93,10 @@ public class VaccinationServlet extends PatientServlet {
               Code cvxCode = codeMap.getCodeForCodeset(CodesetType.VACCINATION_CVX_CODE,
                   vaccinationReported.getVaccineCvxCode());
               if (cvxCode == null) {
-                out.println("Unknown CVX (" + vaccinationReported.getVaccineCvxCode() + ")");
+                out.println("Unknown CVX (" + Html.escape(vaccinationReported.getVaccineCvxCode()) + ")");
               } else {
                 out.println(
-                    cvxCode.getLabel() + " (" + vaccinationReported.getVaccineCvxCode() + ")");
+                    Html.escape(cvxCode.getLabel()) + " (" + Html.escape(vaccinationReported.getVaccineCvxCode()) + ")");
               }
             }
             out.println("    </td>");
@@ -114,20 +114,20 @@ public class VaccinationServlet extends PatientServlet {
               if (mvxCode == null) {
                 out.print("Unknown MVX");
               } else {
-                out.print(mvxCode.getLabel());
+                out.print(Html.escape(mvxCode.getLabel()));
               }
-              out.println(" (" + vaccinationReported.getVaccineMvxCode() + ")");
+              out.println(" (" + Html.escape(vaccinationReported.getVaccineMvxCode()) + ")");
             }
             out.println("    </td>");
-            out.println("    <td>" + vaccinationReported.getLotnumber() + "</td>");
+            out.println("    <td>" + Html.escape(vaccinationReported.getLotnumber()) + "</td>");
             out.println("    <td>");
             if (!StringUtils.isEmpty(vaccinationReported.getInformationSource())) {
               Code informationCode =
                   codeMap.getCodeForCodeset(CodesetType.VACCINATION_INFORMATION_SOURCE,
                       vaccinationReported.getInformationSource());
               if (informationCode != null) {
-                out.print(informationCode.getLabel());
-                out.println(" (" + vaccinationReported.getInformationSource() + ")");
+                out.print(Html.escape(informationCode.getLabel()));
+                out.println(" (" + Html.escape(vaccinationReported.getInformationSource()) + ")");
               }
             }
             out.println("    </td>");
@@ -136,8 +136,8 @@ public class VaccinationServlet extends PatientServlet {
               Code actionCode = codeMap.getCodeForCodeset(CodesetType.VACCINATION_ACTION_CODE,
                   vaccinationReported.getActionCode());
               if (actionCode != null) {
-                out.print(actionCode.getLabel());
-                out.println(" (" + vaccinationReported.getActionCode() + ")");
+                out.print(Html.escape(actionCode.getLabel()));
+                out.println(" (" + Html.escape(vaccinationReported.getActionCode()) + ")");
               }
             }
             out.println("    </td>");
@@ -189,11 +189,11 @@ public List<ObservationReported> getObservationList(Session dataSession,
 
   public static void printMessageReceived(PrintWriter out, MessageReceived messageReceived) {
     SimpleDateFormat sdfTime = new SimpleDateFormat("MM/dd/yyyy HH:mm:ss");
-    out.println("     <h3>" + messageReceived.getCategoryRequest() + " - "
-        + messageReceived.getCategoryResponse() + " "
+    out.println("     <h3>" + Html.escape(messageReceived.getCategoryRequest()) + " - "
+        + Html.escape(messageReceived.getCategoryResponse()) + " "
         + sdfTime.format(messageReceived.getReportedDate()) + "</h3>");
-    out.println("     <pre>" + messageReceived.getMessageRequest() + "</pre>");
-    out.println("     <pre>" + messageReceived.getMessageResponse() + "</pre>");
+    out.println("     <pre>" + Html.escape(messageReceived.getMessageRequest()) + "</pre>");
+    out.println("     <pre>" + Html.escape(messageReceived.getMessageResponse()) + "</pre>");
   }
 
 }

@@ -98,7 +98,7 @@ public class PatientServlet extends HttpServlet {
 
       HomeServlet.doHeader(out, session);
 
-      out.println("    <h2>" + orgAccess.getOrg().getOrganizationName() + "</h2>");
+      out.println("    <h2>" + Html.escape(orgAccess.getOrg().getOrganizationName()) + "</h2>");
       PatientReported patientReportedSelected = null;
       if (req.getParameter(PARAM_PATIENT_REPORTED_ID) != null) {
         patientReportedSelected = (PatientReported) dataSession.get(PatientReported.class,
@@ -166,11 +166,11 @@ public class PatientServlet extends HttpServlet {
                   + patientReported.getPatientReportedId();
               out.println("  <tr>");
               out.println("    <td><a href=\"" + link + "\">"
-                  + patientReported.getPatientReportedExternalLink() + "</a></td>");
-              out.println("    <td><a href=\"" + link + "\">" + patientReported.getPatientNameLast()
+                  + Html.escape(patientReported.getPatientReportedExternalLink()) + "</a></td>");
+              out.println("    <td><a href=\"" + link + "\">" + Html.escape(patientReported.getPatientNameLast())
                   + "</a></td>");
               out.println("    <td><a href=\"" + link + "\">"
-                  + patientReported.getPatientNameFirst() + "</a></td>");
+                  + Html.escape(patientReported.getPatientNameFirst()) + "</a></td>");
               out.println("    <td><a href=\"" + link + "\">"
                   + sdf.format(patientReported.getUpdatedDate()) + "</a></td>");
               out.println("  </tr>");
@@ -222,10 +222,10 @@ public class PatientServlet extends HttpServlet {
               Code cvxCode = codeMap.getCodeForCodeset(CodesetType.VACCINATION_CVX_CODE,
                   vaccinationReported.getVaccineCvxCode());
               if (cvxCode == null) {
-                out.println("Unknown CVX (" + vaccinationReported.getVaccineCvxCode() + ")");
+                out.println("Unknown CVX (" + Html.escape(vaccinationReported.getVaccineCvxCode()) + ")");
               } else {
                 out.println(
-                    cvxCode.getLabel() + " (" + vaccinationReported.getVaccineCvxCode() + ")");
+                    Html.escape(cvxCode.getLabel()) + " (" + Html.escape(vaccinationReported.getVaccineCvxCode()) + ")");
               }
             }
             out.println("      </a>");
@@ -244,20 +244,20 @@ public class PatientServlet extends HttpServlet {
               if (mvxCode == null) {
                 out.print("Unknown MVX");
               } else {
-                out.print(mvxCode.getLabel());
+                out.print(Html.escape(mvxCode.getLabel()));
               }
-              out.println(" (" + vaccinationReported.getVaccineMvxCode() + ")");
+              out.println(" (" + Html.escape(vaccinationReported.getVaccineMvxCode()) + ")");
             }
             out.println("    </td>");
-            out.println("    <td>" + vaccinationReported.getLotnumber() + "</td>");
+            out.println("    <td>" + Html.escape(vaccinationReported.getLotnumber()) + "</td>");
             out.println("    <td>");
             if (!StringUtils.isEmpty(vaccinationReported.getInformationSource())) {
               Code informationCode =
                   codeMap.getCodeForCodeset(CodesetType.VACCINATION_INFORMATION_SOURCE,
                       vaccinationReported.getInformationSource());
               if (informationCode != null) {
-                out.print(informationCode.getLabel());
-                out.println(" (" + vaccinationReported.getInformationSource() + ")");
+                out.print(Html.escape(informationCode.getLabel()));
+                out.println(" (" + Html.escape(vaccinationReported.getInformationSource()) + ")");
               }
             }
             out.println("    </td>");
@@ -266,8 +266,8 @@ public class PatientServlet extends HttpServlet {
               Code completionCode = codeMap.getCodeForCodeset(CodesetType.VACCINATION_COMPLETION,
                   vaccinationReported.getCompletionStatus());
               if (completionCode != null) {
-                out.print(completionCode.getLabel());
-                out.println(" (" + vaccinationReported.getCompletionStatus() + ")");
+                out.print(Html.escape(completionCode.getLabel()));
+                out.println(" (" + Html.escape(vaccinationReported.getCompletionStatus()) + ")");
               }
             }
             out.println("    <td>");
@@ -275,8 +275,8 @@ public class PatientServlet extends HttpServlet {
               Code actionCode = codeMap.getCodeForCodeset(CodesetType.VACCINATION_ACTION_CODE,
                   vaccinationReported.getActionCode());
               if (actionCode != null) {
-                out.print(actionCode.getLabel());
-                out.println(" (" + vaccinationReported.getActionCode() + ")");
+                out.print(Html.escape(actionCode.getLabel()));
+                out.println(" (" + Html.escape(vaccinationReported.getActionCode()) + ")");
               }
             }
             out.println("    </td>");
@@ -349,11 +349,11 @@ public class PatientServlet extends HttpServlet {
       {
         String code = observationReported.getIdentifierCode();
         if (observationReported.getIdentifierLabel().equals("")) {
-          out.println("      " + code);
+          out.println("      " + Html.escape(code));
         } else {
           String table = observationReported.getIdentifierTable();
           if (table.equals("")) {
-            out.println("      " + observationReported.getIdentifierLabel() + " (" + code + ")");
+            out.println("      " + Html.escape(observationReported.getIdentifierLabel()) + " (" + Html.escape(code) + ")");
           } else {
             if (table.equals("LN")) {
               table = "Loinc";
@@ -362,8 +362,8 @@ public class PatientServlet extends HttpServlet {
             } else if (table.equals("SCT")) {
               table = "Snomed";
             }
-            out.println("      " + observationReported.getIdentifierLabel() + " (" + table + " "
-                + code + ")");
+            out.println("      " + Html.escape(observationReported.getIdentifierLabel()) + " (" + Html.escape(table) + " "
+                + Html.escape(code) + ")");
           }
         }
         if (observationReported.getIdentifierTable().equals("LN")
@@ -381,7 +381,7 @@ public class PatientServlet extends HttpServlet {
             out.println("&#10004;");
             if (!loincIdentifier.getIdentifierLabel()
                 .equalsIgnoreCase(observationReported.getIdentifierLabel())) {
-              out.println("Matches: " + loincIdentifier.getIdentifierLabel());
+              out.println("Matches: " + Html.escape(loincIdentifier.getIdentifierLabel()));
             }
           }
         }
@@ -408,21 +408,21 @@ public class PatientServlet extends HttpServlet {
           }
         }
         if (valueDate == null) {
-          out.println("      " + value);
+          out.println("      " + Html.escape(value));
         } else {
           out.println("      " + sdfDate.format(valueDate));
         }
       } else if (valueType.equals("SN")) {
-        out.println("      " + observationReported.getValueLabel() + " "
-            + observationReported.getValueTable() + " " + observationReported.getValueCode());
+        out.println("      " + Html.escape(observationReported.getValueLabel()) + " "
+            + Html.escape(observationReported.getValueTable()) + " " + Html.escape(observationReported.getValueCode()));
       } else {
         String code = observationReported.getValueCode();
         if (observationReported.getValueLabel().equals("")) {
-          out.println("      " + code);
+          out.println("      " + Html.escape(code));
         } else {
           String table = observationReported.getValueTable();
           if (table.equals("")) {
-            out.println("      " + observationReported.getValueLabel() + " (" + code + ")");
+            out.println("      " + Html.escape(observationReported.getValueLabel()) + " (" + Html.escape(code) + ")");
           } else {
             if (table.equals("LN")) {
               table = "Loinc";
@@ -432,7 +432,7 @@ public class PatientServlet extends HttpServlet {
               table = "Snomed";
             }
             out.println(
-                "      " + observationReported.getValueLabel() + " (" + table + " " + code + ")");
+                "      " + Html.escape(observationReported.getValueLabel()) + " (" + Html.escape(table) + " " + Html.escape(code) + ")");
           }
         }
         if (observationReported.getValueTable().equals("SCT")
@@ -451,7 +451,7 @@ public class PatientServlet extends HttpServlet {
             out.println("&#10004;");
             if (!snomedValue.getIdentifierLabel()
                 .equalsIgnoreCase(observationReported.getValueLabel())) {
-              out.println("Matches: " + snomedValue.getIdentifierLabel());
+              out.println("Matches: " + Html.escape(snomedValue.getIdentifierLabel()));
             }
           }
         }
@@ -477,13 +477,13 @@ public class PatientServlet extends HttpServlet {
     out.println("  <tbody>");
     out.println("  <tr>");
     out.println("    <th class=\"w3-green\">External Id (MRN)</th>");
-    out.println("    <td>" + patientReportedSelected.getPatientReportedExternalLink() + "</td>");
+    out.println("    <td>" + Html.escape(patientReportedSelected.getPatientReportedExternalLink()) + "</td>");
     out.println("  </tr>");
     out.println("  <tr>");
     out.println("    <th class=\"w3-green\">Patient Name</th>");
-    out.println("    <td>" + patientReportedSelected.getPatientNameLast() + ", "
-        + patientReportedSelected.getPatientNameFirst() + " "
-        + patientReportedSelected.getPatientNameMiddle() + "</td>");
+    out.println("    <td>" + Html.escape(patientReportedSelected.getPatientNameLast()) + ", "
+        + Html.escape(patientReportedSelected.getPatientNameFirst()) + " "
+        + Html.escape(patientReportedSelected.getPatientNameMiddle()) + "</td>");
     out.println("  </tr>");
     {
       out.println("  <tr>");
@@ -519,11 +519,11 @@ public List<ObservationReported> getObservationList(Session dataSession,
 
   public static void printMessageReceived(PrintWriter out, MessageReceived messageReceived) {
     SimpleDateFormat sdfTime = new SimpleDateFormat("MM/dd/yyyy HH:mm:ss");
-    out.println("     <h3>" + messageReceived.getCategoryRequest() + " - "
-        + messageReceived.getCategoryResponse() + " "
+    out.println("     <h3>" + Html.escape(messageReceived.getCategoryRequest()) + " - "
+        + Html.escape(messageReceived.getCategoryResponse()) + " "
         + sdfTime.format(messageReceived.getReportedDate()) + "</h3>");
-    out.println("     <pre>" + messageReceived.getMessageRequest() + "</pre>");
-    out.println("     <pre>" + messageReceived.getMessageResponse() + "</pre>");
+    out.println("     <pre>" + Html.escape(messageReceived.getMessageRequest()) + "</pre>");
+    out.println("     <pre>" + Html.escape(messageReceived.getMessageResponse()) + "</pre>");
   }
 
 }
