@@ -59,7 +59,7 @@ public class RiskBasedForecastTest extends TestCase {
     // 27 weeks (189 days) after 20260701 is 20270106; 36 weeks (252 days) is 20270310
     assertTrue(out, out.contains("|30981-5^Earliest date^LN|1|20270106||"));
     assertTrue(out, out.contains("|30980-7^Recommended date^LN|1|20270106||"));
-    assertTrue(out, out.contains("|59778-1^Latest date^LN|1|20270310||"));
+    assertTrue(out, out.contains("|59777-3^Latest date^LN|1|20270310||"));
     assertTrue(out, out.contains("|59779-9^Schedule used^LN|1|VXC16^ACIP^CDCPHINVS||"));
     assertTrue(out, out.contains("|99999-9^Vaccine Recommendation Category^LN|1|High-Risk^High-Risk^99VRC||"));
     assertTrue(out, out.contains(

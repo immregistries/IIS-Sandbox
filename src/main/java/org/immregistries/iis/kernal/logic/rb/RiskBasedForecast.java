@@ -123,6 +123,9 @@ public class RiskBasedForecast {
    * Writes the RXA (998, no vaccination administered) followed by the OBX segments of every
    * recommendation. The caller prints the ORC before this. Returns an empty string when there are
    * no recommendations.
+   *
+   * The date observations are 30981-5 earliest, 30980-7 recommended and 59777-3 latest. 59778-1 is
+   * the overdue date; the script has no overdue rule, so it never sends it.
    */
   public static String writeForecast(List<Recommendation> recommendations, Date today,
       int obxSetId, int obsSubId) {
@@ -143,7 +146,7 @@ public class RiskBasedForecast {
             sdf.format(recommendation.earliest));
         obxSetId = obx(sb, obxSetId, "DT", "30980-7^Recommended date^LN", obsSubId,
             sdf.format(recommendation.recommended));
-        obxSetId = obx(sb, obxSetId, "DT", "59778-1^Latest date^LN", obsSubId,
+        obxSetId = obx(sb, obxSetId, "DT", "59777-3^Latest date^LN", obsSubId,
             sdf.format(recommendation.latest));
       }
       obxSetId = obx(sb, obxSetId, "CE", SCHEDULE_USED_LOINC + "^Schedule used^LN", obsSubId,
