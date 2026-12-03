@@ -33,10 +33,13 @@ public class RiskBasedScript {
   public static final String[] STATUS_IMMUNE = {"LA27183-5", "Immune"};
   public static final String[] STATUS_CONTRAINDICATED = {"LA4216-3", "Contraindicated"};
 
-  /** Placeholder 99VRC values. The draft lists Routine, SCDM and High-Risk but no codes yet. */
-  public static final String[] CATEGORY_ROUTINE = {"R", "Routine"};
-  public static final String[] CATEGORY_SCDM = {"S", "SCDM"};
-  public static final String[] CATEGORY_HIGH_RISK = {"H", "High-Risk"};
+  /**
+   * Vaccine recommendation category values (code system 99VRC). The concept code is the same as the
+   * concept name. The LOINC that identifies the category observation is not assigned yet.
+   */
+  public static final String[] CATEGORY_ROUTINE = {"Routine", "Routine"};
+  public static final String[] CATEGORY_SCDM = {"SCDM", "SCDM"};
+  public static final String[] CATEGORY_HIGH_RISK = {"High-Risk", "High-Risk"};
 
   public static class Rule {
     public String conditionCode;

@@ -14,7 +14,7 @@ import java.util.Map;
  */
 public class RiskBasedForecast {
 
-  /** LOINC for the vaccine recommendation category. The draft has none yet: placeholder. */
+  /** LOINC for the vaccine recommendation category. None is assigned yet: placeholder. */
   public static final String CATEGORY_LOINC = "99999-9";
   public static final String CATEGORY_LOINC_LABEL = "Vaccine Recommendation Category";
   public static final String CATEGORY_TABLE = "99VRC";

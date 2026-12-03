@@ -61,7 +61,7 @@ public class RiskBasedForecastTest extends TestCase {
     assertTrue(out, out.contains("|30980-7^Recommended date^LN|1|20270106||"));
     assertTrue(out, out.contains("|59778-1^Latest date^LN|1|20270310||"));
     assertTrue(out, out.contains("|59779-9^Schedule used^LN|1|VXC16^ACIP^CDCPHINVS||"));
-    assertTrue(out, out.contains("|99999-9^Vaccine Recommendation Category^LN|1|H^High-Risk^99VRC||"));
+    assertTrue(out, out.contains("|99999-9^Vaccine Recommendation Category^LN|1|High-Risk^High-Risk^99VRC||"));
     assertTrue(out, out.contains(
         "|30982-3^Reason for Recommendation^LN|1|007^Patient is currently pregnant^99CDS||"));
     assertTrue(out, out.contains("|30982-3^Reason for Recommendation^LN|1|170^Onset of pregnancy^99CDS||"));
