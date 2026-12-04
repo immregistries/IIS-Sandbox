@@ -3,8 +3,12 @@ package org.immregistries.iis.kernal.mapping.requesters;
 import ca.uhn.fhir.jpa.api.dao.DaoRegistry;
 import ca.uhn.fhir.jpa.searchparam.SearchParameterMap;
 import ca.uhn.fhir.rest.api.server.IBundleProvider;
+import ca.uhn.fhir.rest.param.DateParam;
+import ca.uhn.fhir.rest.param.ParamPrefixEnum;
+import ca.uhn.fhir.rest.param.StringParam;
 import ca.uhn.fhir.rest.param.TokenParam;
 import ca.uhn.fhir.rest.param.TokenParamModifier;
+import org.apache.commons.lang3.StringUtils;
 import org.hl7.fhir.instance.model.api.IAnyResource;
 import org.hl7.fhir.instance.model.api.IBaseResource;
 import org.immregistries.iis.kernal.mapping.MappingService;
@@ -15,6 +19,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
+import java.util.Date;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -234,6 +239,96 @@ public class FhirSearchRequester {
 			}
 		}
 		return patientList;
+	}
+
+	/**
+	 * Search source (non-golden) Patient records and map them as PatientMaster
+	 * so they can be shown when MDM has not created a golden record yet.
+	 */
+	public List<PatientMaster> searchPatientMasterSourceList(SearchParameterMap searchParameterMap) {
+		List<PatientMaster> patientList = new ArrayList<>();
+		IBundleProvider bundleProvider = searchRegularRecord(PatientMapper.PATIENT_FHIR_TYPE_NAME, searchParameterMap);
+		if (!bundleProvider.isEmpty()) {
+			for (IBaseResource resource : bundleProvider.getAllResources()) {
+				patientList.add((PatientMaster) mappingService.localObjectMaster((IAnyResource) resource));
+			}
+		}
+		return patientList;
+	}
+
+	/**
+	 * Prefer golden records, then include source patients that are not already
+	 * represented by a golden with the same id or identifier.
+	 */
+	public List<PatientMaster> searchPatientMasterPreferGolden(SearchParameterMap searchParameterMap) {
+		return PatientMatchSelector.mergePreferGolden(
+			searchPatientMasterGoldenList(searchParameterMap),
+			searchPatientMasterSourceList(searchParameterMap));
+	}
+
+	/**
+	 * QBP store fallback when Patient $match did not return a usable golden
+	 * (or source) record. Looks up by MRN first, then by name and birth date.
+	 */
+	public PatientMaster findSinglePatientPreferGolden(IisPatient patientForMatchQuery, Date cutoff,
+																		List<PatientReported> multipleMatches) {
+		List<PatientMaster> found = new ArrayList<>();
+		if (patientForMatchQuery != null) {
+			SearchParameterMap identifierMap = identifierSearchMap(patientForMatchQuery);
+			if (identifierMap != null) {
+				found = searchPatientMasterPreferGolden(identifierMap);
+			}
+			if (found.isEmpty()) {
+				SearchParameterMap demographicMap = demographicSearchMap(patientForMatchQuery);
+				if (demographicMap != null) {
+					found = searchPatientMasterPreferGolden(demographicMap);
+				}
+			}
+		}
+		found = PatientMatchSelector.applyCutoff(found, cutoff);
+		return PatientMatchSelector.selectSingleFromMasters(found, multipleMatches);
+	}
+
+	private SearchParameterMap identifierSearchMap(IisPatient patientForMatchQuery) {
+		BusinessIdentifier identifier = patientForMatchQuery.getMainBusinessIdentifier();
+		if (identifier == null || StringUtils.isBlank(identifier.getValue())) {
+			if (patientForMatchQuery.getBusinessIdentifiers() != null) {
+				for (BusinessIdentifier candidate : patientForMatchQuery.getBusinessIdentifiers()) {
+					if (candidate != null && StringUtils.isNotBlank(candidate.getValue())) {
+						identifier = candidate;
+						break;
+					}
+				}
+			}
+		}
+		if (identifier == null || StringUtils.isBlank(identifier.getValue())) {
+			return null;
+		}
+		SearchParameterMap searchParameterMap = new SearchParameterMap();
+		if (StringUtils.isNotBlank(identifier.getSystem())) {
+			searchParameterMap.add("identifier", new TokenParam(identifier.getSystem(), identifier.getValue()));
+		} else {
+			searchParameterMap.add("identifier", new TokenParam().setValue(identifier.getValue()));
+		}
+		return searchParameterMap;
+	}
+
+	private SearchParameterMap demographicSearchMap(IisPatient patientForMatchQuery) {
+		SearchParameterMap searchParameterMap = new SearchParameterMap();
+		boolean hasCriteria = false;
+		if (StringUtils.isNotBlank(patientForMatchQuery.getNameLast())) {
+			searchParameterMap.add("family", new StringParam(patientForMatchQuery.getNameLast()));
+			hasCriteria = true;
+		}
+		if (StringUtils.isNotBlank(patientForMatchQuery.getNameFirst())) {
+			searchParameterMap.add("given", new StringParam(patientForMatchQuery.getNameFirst()));
+			hasCriteria = true;
+		}
+		if (patientForMatchQuery.getBirthDate() != null) {
+			searchParameterMap.add("birthdate", new DateParam(ParamPrefixEnum.EQ, patientForMatchQuery.getBirthDate()));
+			hasCriteria = true;
+		}
+		return hasCriteria ? searchParameterMap : null;
 	}
 
 	public List<PatientReported> searchPatientReportedFromGoldenIdWithMdmLinks(String patientMasterId) {

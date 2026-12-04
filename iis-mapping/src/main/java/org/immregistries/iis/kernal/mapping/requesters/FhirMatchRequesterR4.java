@@ -2,7 +2,6 @@ package org.immregistries.iis.kernal.mapping.requesters;
 
 import ca.uhn.fhir.jpa.starter.annotations.OnR4Condition;
 import org.hl7.fhir.r4.model.Bundle;
-import org.hl7.fhir.r4.model.DecimalType;
 import org.hl7.fhir.r4.model.Parameters;
 import org.hl7.fhir.r4.model.Patient;
 import org.immregistries.iis.kernal.mapping.IisFhirClientFactory;
@@ -15,6 +14,7 @@ import org.springframework.context.annotation.Conditional;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
+import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
 
@@ -29,41 +29,25 @@ public class FhirMatchRequesterR4 implements FhirMatchRequester {
 
 	public PatientMaster matchPatient(List<PatientReported> multipleMatches, IisPatient patientForMatchQuery,
 												 Date cutoff) {
-		PatientMaster singleMatch = null;
 		Bundle matches = iisFhirClientFactory.getOrCreateFhirClientFromContext()
 			.operation().onType(Patient.class)
 			.named("match")
 			.withParameter(Parameters.class, "resource", patientMapper.fhirObject(patientForMatchQuery))
 			.returnResourceType(Bundle.class).execute();
-		BigDecimal singleMatchScore = new BigDecimal(-1);
+		List<PatientMatchSelector.Candidate> candidates = new ArrayList<>();
 		for (Bundle.BundleEntryComponent entry : matches.getEntry()) {
 			if (entry.getResource() instanceof Patient) {
 				Patient patient = (Patient) entry.getResource();
 				PatientMaster patientMaster = patientMapper.localObjectMaster(patient);
-				/*
-				 * Filter for flavours previously configured SNAIL
-				 */
-				if (cutoff != null && cutoff.before(patientMaster.getReportedDate())) {
-					break;
+				PatientReported patientReported = patientMapper.localObjectReported(patient);
+				BigDecimal score = null;
+				if (entry.hasSearch() && entry.getSearch().hasScore()) {
+					score = entry.getSearch().getScore();
 				}
-
-				/*
-				 * TODO ask Nathan to assert workflow
-				 */
-				if (FhirRequesterUtil.isGoldenRecord(patient)) {
-					if (singleMatch == null) {
-						if (!entry.getSearch().hasScore()) {
-							singleMatch = patientMaster;
-						} else if (entry.getSearch().getScoreElement().compareTo(new DecimalType(
-							Math.max(MINIMAL_MATCHING_SCORE, singleMatchScore.toBigInteger().intValue()))) >= 0) {
-							singleMatch = patientMaster;
-							singleMatchScore = entry.getSearch().getScore();
-						}
-					}
-				}
-				multipleMatches.add(patientMapper.localObjectReported(patient));
+				candidates.add(new PatientMatchSelector.Candidate(
+					patientMaster, patientReported, FhirRequesterUtil.isGoldenRecord(patient), score));
 			}
 		}
-		return singleMatch;
+		return PatientMatchSelector.selectSingleMatch(candidates, multipleMatches, cutoff);
 	}
 }
