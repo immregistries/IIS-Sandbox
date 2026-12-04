@@ -90,9 +90,6 @@ public class IncomingQueryHandler {
 				businessIdentifier.setValue(mrn);
 				businessIdentifier.setType(BusinessIdentifier.MRN_TYPE_VALUE);
 				patientForMatchQuery.addBusinessIdentifier(businessIdentifier);
-//				patientReported = fhirSearchRequester.searchPatientReported(
-//					Patient.IDENTIFIER.exactly().systemAndCode(MRN_SYSTEM, mrn)
-//				);
 			}
 			String patientNameLast = reader.getValue(4, 1);
 			String patientNameFirst = reader.getValue(4, 2);
@@ -147,6 +144,11 @@ public class IncomingQueryHandler {
 		}
 		List<PatientReported> multipleMatches = new ArrayList<>();
 		PatientMaster singleMatch = fhirMatchRequester.matchPatient(multipleMatches, patientForMatchQuery, cutoff);
+		if (singleMatch == null) {
+			// $match only sees MDM golden records reliably. If linking is still
+			// pending (or never happened), look up the source patient in the store.
+			singleMatch = fhirSearchRequester.findSinglePatientPreferGolden(patientForMatchQuery, cutoff, multipleMatches);
+		}
 		if (singleMatch == null) {
 			throw new ProcessingException("Patient not found", "PID", 1, 1); // TODO position
 		}

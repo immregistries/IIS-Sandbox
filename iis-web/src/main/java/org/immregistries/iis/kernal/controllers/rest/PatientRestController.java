@@ -70,7 +70,7 @@ public class PatientRestController extends BaseTenantTiedRest {
 	public List<PatientMaster> getAllPatients(
 		@RequestAttribute(IisRequestAttribute.TENANT_REQUEST_ATTRIBUTE) Tenant tenant,
 			HttpServletRequest req) {
-		return fhirSearchRequester.searchPatientMasterGoldenList(new SearchParameterMap());
+		return fhirSearchRequester.searchPatientMasterPreferGolden(new SearchParameterMap());
 	}
 
 	@GetMapping(IisPathVariable.PlaceHolder.PATIENT_ID_PLACEHOLDER + IisRestPath.BasePath.RECOMMENDATION_PATH)
@@ -138,10 +138,18 @@ public class PatientRestController extends BaseTenantTiedRest {
 		@RequestParam(name = "identifier", required = false) String identifier,
 			@RequestAttribute(IisRequestAttribute.TENANT_REQUEST_ATTRIBUTE) Tenant tenant,
 			HttpServletRequest req) {
-		return fhirSearchRequester.searchPatientMasterGoldenList(
-				new SearchParameterMap("family", new ca.uhn.fhir.rest.param.StringParam(family))
-						.add("name", new ca.uhn.fhir.rest.param.StringParam(name))
-						.add("identifier", new ca.uhn.fhir.rest.param.TokenParam().setValue(identifier)));
+		ca.uhn.fhir.jpa.searchparam.SearchParameterMap searchParameterMap = new SearchParameterMap();
+		if (family != null && !family.isBlank()) {
+			searchParameterMap.add("family", new ca.uhn.fhir.rest.param.StringParam(family));
+		}
+		if (name != null && !name.isBlank()) {
+			searchParameterMap.add("given", new ca.uhn.fhir.rest.param.StringParam(name));
+			searchParameterMap.add("name", new ca.uhn.fhir.rest.param.StringParam(name));
+		}
+		if (identifier != null && !identifier.isBlank()) {
+			searchParameterMap.add("identifier", new ca.uhn.fhir.rest.param.TokenParam().setValue(identifier));
+		}
+		return fhirSearchRequester.searchPatientMasterPreferGolden(searchParameterMap);
 	}
 
 	@GetMapping(IisPathVariable.PlaceHolder.PATIENT_ID_PLACEHOLDER + IisRestPath.BasePath.SH_LINK_PAYLOAD_PATH)

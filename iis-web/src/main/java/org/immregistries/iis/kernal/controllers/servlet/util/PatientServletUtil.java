@@ -321,6 +321,9 @@ public class PatientServletUtil {
 						new TokenParam().setValue(identifierParam));
 				IBundleProvider bundleProvider = fhirSearchRequester.searchGoldenRecord(Patient.class,
 						searchParameterMap);
+				if (bundleProvider.isEmpty()) {
+					bundleProvider = fhirSearchRequester.searchRegularRecord(Patient.class, searchParameterMap);
+				}
 				if (!bundleProvider.isEmpty()) {
 					patient = (IDomainResource) bundleProvider.getAllResources().get(0);
 				}
