@@ -13,7 +13,7 @@ mkdir -p "$HERE/rsp"
 run() { # name vxu conditions
   "$SENDHL7" "$URL" $USER $PASS $FAC "$HERE/vxu/vxu-$2.hl7" > /dev/null
   "$SENDHL7" "$URL" $USER $PASS $FAC "$HERE/vxu/vxu-$2.hl7" QBP-Z45 "$3" > "$HERE/rsp/$1.txt" 2>&1
-  echo "== $1 ($3)"; sed -n '/--- RESPONSE/,$p' "$HERE/rsp/$1.txt" | grep -E '^(MSH|MSA|ERR|QAK)|30982-3|30956-7|59783-1|59779-9|99VRC|Earliest|Latest' 
+  echo "== $1 ($3)"; sed -n '/--- RESPONSE/,$p' "$HERE/rsp/$1.txt" | grep -E '^(MSH|MSA|ERR|QAK)|30982-3|30956-7|59783-1|59779-9|99VRC|30981-5|30980-7|59777-3|59778-1' 
 }
 run pregnancy-tdap        pregnant           "007=Y,170=20260701"
 run rsv-infant            rsv-infant         "278=Y"
