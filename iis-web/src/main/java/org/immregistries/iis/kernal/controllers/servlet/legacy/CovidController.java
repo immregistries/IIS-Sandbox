@@ -12,6 +12,7 @@ import jakarta.servlet.http.HttpServletResponse;
 import org.apache.commons.lang3.StringUtils;
 import org.hl7.fhir.r5.model.Immunization;
 import org.hl7.fhir.r5.model.Patient;
+import org.immregistries.iis.kernal.controllers.servlet.util.Html;
 import org.immregistries.iis.kernal.controllers.servlet.util.UiUtil;
 import org.immregistries.iis.kernal.mapping.mappers.resources.r5.LocationMapperR5;
 import org.immregistries.iis.kernal.mapping.requesters.FhirSearchRequester;
@@ -30,6 +31,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.io.IOException;
 import java.io.PrintWriter;
+import java.io.StringWriter;
 import java.text.ParseException;
 import java.text.SimpleDateFormat;
 import java.util.*;
@@ -118,7 +120,7 @@ public class CovidController {
 
 			if (messageError != null) {
 				out.println("  <div class=\"w3-panel w3-red\">");
-				out.println("    <p>" + messageError + "</p>");
+				out.println("    <p>" + Html.escape(messageError) + "</p>");
 				out.println("  </div>");
 			}
 			out.println("    <div class=\"w3-container w3-card-4\">");
@@ -126,14 +128,14 @@ public class CovidController {
 			out.println("    <form method=\"POST\" action=\"covid\" class=\"w3-container w3-card-4\">");
 			out.println("          <label>Start Date</label>");
 			out.println("          <input class=\"w3-input\" type=\"text\" name=\"" + PARAM_DATE_START
-					+ "\" value=\"" + dateStartString + "\"/>");
+					+ "\" value=\"" + Html.escape(dateStartString) + "\"/>");
 			out.println("          <label>End Date</label>");
 			out.println("          <input class=\"w3-input\" type=\"text\" name=\"" + PARAM_DATE_END
-					+ "\" value=\"" + dateEndString + "\"/>");
+					+ "\" value=\"" + Html.escape(dateEndString) + "\"/>");
 			out.println("          <label>End Date</label>");
 			out.println("          <label>CVX Codes to Include</label>");
 			out.println("          <input class=\"w3-input\" type=\"text\" name=\"" + PARAM_CVX_CODES
-					+ "\" value=\"" + cvxCodes + "\"/>");
+					+ "\" value=\"" + Html.escape(cvxCodes) + "\"/>");
 			out.println("          <label>Include PHI</label>");
 			out.println("          <input class=\"w3-input\" type=\"checkbox\" name=\""
 					+ PARAM_INCLUDE_PHI + "\" value=\"Y\"" + (includePhi ? " checked" : "") + "/>");
@@ -154,8 +156,6 @@ public class CovidController {
 						}
 					}
 					List<VaccinationReported> vaccinationReportedList;
-					out.print(
-							"<textarea cols=\"80\" rows=\"30\" style=\"white-space: nowrap;  overflow: auto;\">");
 					{
 						vaccinationReportedList = fhirSearchRequester.searchVaccinationReportedList(
 								new SearchParameterMap(Immunization.SP_PATIENT,
@@ -177,7 +177,9 @@ public class CovidController {
 						// + "and patientReported.orgReported = :orgReported");
 					}
 
-					printHeaderLine(out);
+					StringWriter exportBuf = new StringWriter();
+					PrintWriter exportOut = new PrintWriter(exportBuf);
+					printHeaderLine(exportOut);
 					for (VaccinationReported vaccinationReported : vaccinationReportedList) {
 						if (cvxCodeSet.contains(vaccinationReported.getVaccineCvxCode())) {
 							if (vaccinationReported.getCompletionStatus().equals("NA")) {
@@ -185,10 +187,11 @@ public class CovidController {
 								continue;
 							}
 							int doseNumber = getDoseNumber(vaccinationReported);
-							printLine(out, vaccinationReported, includePhi, doseNumber);
+							printLine(exportOut, vaccinationReported, includePhi, doseNumber);
 						}
 					}
-					out.println("</textarea>");
+					exportOut.flush();
+					writeExportTextarea(out, exportBuf.toString());
 				}
 			}
 			out.println("    </div>");
@@ -501,6 +504,14 @@ public class CovidController {
 			out.print(i);
 		}
 		out.print("\t");
+	}
+
+
+	static void writeExportTextarea(PrintWriter out, String exportText) {
+		out.print(
+				"<textarea cols=\"80\" rows=\"30\" style=\"white-space: nowrap;  overflow: auto;\">");
+		out.print(Html.escape(exportText));
+		out.println("</textarea>");
 	}
 
 }
