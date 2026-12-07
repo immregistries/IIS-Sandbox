@@ -376,27 +376,27 @@ public class Hl7MessageWriter implements IExampleMessageWriter {
 		sb.append(obxSetId);
 		// OBX-2
 		sb.append("|");
-		sb.append(ob.getValueType());
+		sb.append(StringUtils.defaultString(ob.getValueType()));
 		// OBX-3
 		sb.append("|");
-		sb.append(ob.getIdentifierCode()).append("^").append(ob.getIdentifierLabel()).append("^")
-				.append(ob.getIdentifierTable());
+		sb.append(StringUtils.defaultString(ob.getIdentifierCode())).append("^").append(StringUtils.defaultString(ob.getIdentifierLabel())).append("^")
+				.append(StringUtils.defaultString(ob.getIdentifierTable()));
 		// OBX-4
 		sb.append("|");
 		sb.append(obsSubId);
 		// OBX-5
 		sb.append("|");
 		if (StringUtils.isBlank(ob.getValueTable())) {
-			sb.append(ob.getValueCode());
+			sb.append(StringUtils.defaultString(ob.getValueCode()));
 		} else {
-			sb.append(ob.getValueCode()).append("^").append(ob.getValueLabel()).append("^").append(ob.getValueTable());
+			sb.append(StringUtils.defaultString(ob.getValueCode())).append("^").append(StringUtils.defaultString(ob.getValueLabel())).append("^").append(ob.getValueTable());
 		}
 		// OBX-6
 		sb.append("|");
 		if (StringUtils.isBlank(ob.getUnitsTable())) {
-			sb.append(ob.getUnitsCode());
+			sb.append(StringUtils.defaultString(ob.getUnitsCode()));
 		} else {
-			sb.append(ob.getUnitsCode()).append("^").append(ob.getUnitsLabel()).append("^").append(ob.getUnitsTable());
+			sb.append(StringUtils.defaultString(ob.getUnitsCode())).append("^").append(StringUtils.defaultString(ob.getUnitsLabel())).append("^").append(ob.getUnitsTable());
 		}
 		// OBX-7
 		sb.append("|");
@@ -408,7 +408,7 @@ public class Hl7MessageWriter implements IExampleMessageWriter {
 		sb.append("|");
 		// OBX-11
 		sb.append("|");
-		sb.append(ob.getResultStatus());
+		sb.append(StringUtils.defaultString(ob.getResultStatus()));
 		// OBX-12
 		sb.append("|");
 		// OBX-13
@@ -426,12 +426,52 @@ public class Hl7MessageWriter implements IExampleMessageWriter {
 		// OBX-17
 		sb.append("|");
 		if (StringUtils.isBlank(ob.getMethodTable())) {
-			sb.append(ob.getMethodCode());
+			sb.append(StringUtils.defaultString(ob.getMethodCode()));
 		} else {
-			sb.append(ob.getMethodCode()).append("^").append(ob.getMethodLabel()).append("^")
+			sb.append(StringUtils.defaultString(ob.getMethodCode())).append("^").append(StringUtils.defaultString(ob.getMethodLabel())).append("^")
 					.append(ob.getMethodTable());
 		}
 		sb.append("\r");
+	}
+
+	/**
+	 * RXA for CVX 998, "no vaccination administered", completion status NA. It carries the observations that are not
+	 * about an administered vaccine (contraindications, immunity, adverse events, and the forecast).
+	 *
+	 * @param date RXA-3, formatted with the given format
+	 */
+	public void printNoVaccinationRxa(StringBuilder sb, Date date, SimpleDateFormat sdf) {
+		sb.append("RXA");
+		// RXA-1
+		sb.append("|0");
+		// RXA-2
+		sb.append("|1");
+		// RXA-3
+		sb.append("|").append(sdf.format(date));
+		// RXA-4
+		sb.append("|");
+		// RXA-5
+		sb.append("|998^No Vaccination Administered^CVX");
+		// RXA-6
+		sb.append("|999");
+		// RXA-7 to RXA-19
+		sb.append("|".repeat(13));
+		// RXA-20
+		sb.append("|NA");
+		sb.append("\r");
+	}
+
+	/**
+	 * Date shown in RXA-3 for observations returned under a CVX 998 RXA: when it was observed, else when it was reported.
+	 */
+	public static Date nonVaccineObservationDate(ObservationMaster observation) {
+		if (observation.getObservationDate() != null) {
+			return observation.getObservationDate();
+		}
+		if (observation.getReportedDate() != null) {
+			return observation.getReportedDate();
+		}
+		return new Date();
 	}
 
 	public void printObx(StringBuilder sb, int obxSetId, int obsSubId, String loinc, String loincLabel, String value,

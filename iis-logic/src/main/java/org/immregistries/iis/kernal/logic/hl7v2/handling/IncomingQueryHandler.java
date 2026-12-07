@@ -14,6 +14,7 @@ import org.immregistries.iis.kernal.logic.hl7v2.ack.IisHL7UtilService;
 import org.immregistries.iis.kernal.logic.hl7v2.ack.IisReportableUtilService;
 import org.immregistries.iis.kernal.logic.hl7v2.ack.V2DateParseService;
 import org.immregistries.iis.kernal.logic.hl7v2.writing.Hl7MessageWriter;
+import org.immregistries.iis.kernal.logic.hl7v2.writing.RspVaccineCode;
 import org.immregistries.iis.kernal.logic.recommendations.CdsQueryService;
 import org.immregistries.iis.kernal.logic.validation.ProcessingException;
 import org.immregistries.iis.kernal.logic.validation.ValidationService;
@@ -240,6 +241,39 @@ public class IncomingQueryHandler {
 			hl7MessageWriter.createMSH(RSP_K_11_RSP_K_11, profileId, reader, sb, processingFlavorSet);
 		}
 
+		/*
+		 * The vaccinations returned in a Z32/Z42 are read before the MSA/ERR segments are written, so that a vaccination
+		 * returned with an unrecognized CVX code can be flagged there.
+		 */
+		List<VaccinationMaster> vaccinationMasterList = new ArrayList<>();
+		if (sendInformations && patientMaster != null && (profileId.equals(RSP_Z32_MATCH) || profileId.equals(RSP_Z42_MATCH_WITH_FORECAST))) {
+			vaccinationMasterList = fhirSearchRequester.searchVaccinationMasterPreferGolden(
+				new SearchParameterMap("patient", new ReferenceParam().setMdmExpand(true).setValue("Patient/" + patientMaster.getPatientId())));
+			vaccinationMasterList.sort(Comparator.comparing(VaccinationMaster::getAdministeredDate));
+
+			if (processingFlavorSet.contains(ProcessingFlavor.LEMON)) {
+				for (Iterator<VaccinationMaster> it = vaccinationMasterList.iterator(); it.hasNext(); ) {
+					it.next();
+					if (random.nextInt(4) == 0) {
+						it.remove();
+					}
+				}
+			}
+			if (processingFlavorSet.contains(ProcessingFlavor.GREEN)) {
+				vaccinationMasterList.removeIf(vaccinationMaster -> "91".equals(vaccinationMaster.getVaccineCvxCode()));
+			}
+			int rxaPosition = 0;
+			for (VaccinationMaster vaccination : vaccinationMasterList) {
+				if ("D".equals(vaccination.getActionCode())) {
+					continue;
+				}
+				rxaPosition++;
+				if (codeMap.getCodeForCodeset(CodesetType.VACCINATION_CVX_CODE, vaccination.getVaccineCvxCode()) == null) {
+					iisReportables.add(iisReportableUtilService.fromProcessingException(new ProcessingException(RspVaccineCode.noticeText(vaccination.getVaccineCvxCode()), "RXA", rxaPosition, 5, IisReportableSeverityLevel.NOTICE)));
+				}
+			}
+		}
+
 		{
 			String sendersUniqueId = reader.getValue(10);
 			String processingId = mqeMessageServiceResponse.getMessageObjects().getMessageHeader().getProcessingStatus();
@@ -287,22 +321,6 @@ public class IncomingQueryHandler {
 					hl7MessageWriter.printQueryNK1(patientMaster, sb, codeMap);
 				}
 
-				List<VaccinationMaster> vaccinationMasterList = fhirSearchRequester.searchVaccinationMasterPreferGolden(
-					new SearchParameterMap("patient", new ReferenceParam().setMdmExpand(true).setValue("Patient/" + patientMaster.getPatientId())));
-				vaccinationMasterList.sort(Comparator.comparing(VaccinationMaster::getAdministeredDate));
-
-
-				if (processingFlavorSet.contains(ProcessingFlavor.LEMON)) {
-					for (Iterator<VaccinationMaster> it = vaccinationMasterList.iterator(); it.hasNext(); ) {
-						it.next();
-						if (random.nextInt(4) == 0) {
-							it.remove();
-						}
-					}
-				}
-				if (processingFlavorSet.contains(ProcessingFlavor.GREEN)) {
-					vaccinationMasterList.removeIf(vaccinationMaster -> "91".equals(vaccinationMaster.getVaccineCvxCode()));
-				}
 				List<ForecastActual> forecastActualList = null;
 				if (sendBackForecast) {
 					forecastActualList = cdsQueryService.doForecast(patientMaster, vaccinationMasterList, tenant, new Date());
@@ -311,15 +329,12 @@ public class IncomingQueryHandler {
 				int obxSetId = 0;
 				int obsSubId = 0;
 				for (VaccinationMaster vaccination : vaccinationMasterList) {
-					Code cvxCode = codeMap.getCodeForCodeset(CodesetType.VACCINATION_CVX_CODE, vaccination.getVaccineCvxCode());
-					if (cvxCode == null) {
-						continue;
-					}
-
-					boolean originalReporter = vaccination.getPatientReported().getManagingOrganizationId().equals(managingOrganizationId.getValue()); // TODO verify
 					if ("D".equals(vaccination.getActionCode())) {
 						continue;
 					}
+					Code cvxCode = RspVaccineCode.resolve(codeMap.getCodeForCodeset(CodesetType.VACCINATION_CVX_CODE, vaccination.getVaccineCvxCode()), vaccination.getVaccineCvxCode());
+
+					boolean originalReporter = vaccination.getPatientReported().getManagingOrganizationId().equals(managingOrganizationId.getValue()); // TODO verify
 					hl7MessageWriter.printORC(tenant, sb, vaccination, originalReporter);
 					printRXA(vaccination, sb, obxSetId, processingFlavorSet, cvxCode);
 					if (StringUtils.isNotBlank(vaccination.getBodyRoute())) {
@@ -397,7 +412,13 @@ public class IncomingQueryHandler {
 					new SearchParameterMap("subject", new ReferenceParam().setMdmExpand(true).setValue("Patient/" + patientMaster.getPatientId()))
 						.add("part-of", new ReferenceParam().setMissing(true))
 				);
+				/*
+				 * Observations that are not about an administered vaccine (contraindications, immunity, adverse events) are
+				 * returned like they are sent, each under its own CVX 998 "no vaccination administered" RXA
+				 */
 				for (ObservationMaster observationMaster : observationReportedPatientList) {
+					hl7MessageWriter.printORC(tenant, sb, null, false);
+					hl7MessageWriter.printNoVaccinationRxa(sb, Hl7MessageWriter.nonVaccineObservationDate(observationMaster), sdf);
 					obxSetId++;
 					obsSubId++;
 					hl7MessageWriter.printObx(sb, obxSetId, obsSubId, observationMaster);
@@ -409,50 +430,7 @@ public class IncomingQueryHandler {
 
 				if (sendBackForecast && forecastActualList != null && !forecastActualList.isEmpty()) {
 					hl7MessageWriter.printORC(tenant, sb, null, false);
-					sb.append("RXA");
-					// RXA-1
-					sb.append("|0");
-					// RXA-2
-					sb.append("|1");
-					// RXA-3
-					sb.append("|" + sdf.format(new Date()));
-					// RXA-4
-					sb.append("|");
-					// RXA-5
-					sb.append("|998^No Vaccination Administered^CVX");
-					// RXA-6
-					sb.append("|999");
-					{
-						// RXA-7
-						sb.append("|");
-						// RXA-8
-						sb.append("|");
-						// RXA-9
-						sb.append("|");
-						// RXA-10
-						sb.append("|");
-						// RXA-11
-						sb.append("|");
-						// RXA-12
-						sb.append("|");
-						// RXA-13
-						sb.append("|");
-						// RXA-14
-						sb.append("|");
-						// RXA-15
-						sb.append("|");
-						// RXA-16
-						sb.append("|");
-						// RXA-17
-						sb.append("|");
-						// RXA-18
-						sb.append("|");
-						// RXA-19
-						sb.append("|");
-						// RXA-20
-					}
-					sb.append("|NA");
-					sb.append("\r");
+					hl7MessageWriter.printNoVaccinationRxa(sb, new Date(), sdf);
 					HashSet<String> cvxAddedSet = new HashSet<>();
 					for (ForecastActual forecastActual : forecastActualList) {
 						String cvx = forecastActual.getVaccineGroup().getVaccineCvx();
