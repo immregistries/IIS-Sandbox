@@ -240,6 +240,67 @@ public final class PatientMatchSelector {
 		multipleMatches.add(reported);
 	}
 
+	/**
+	 * Presents a source (non-golden) patient as a PatientMaster so it can be
+	 * listed and returned while MDM has not created a golden record for it.
+	 */
+	public static PatientMaster asMaster(IisPatient patient) {
+		if (patient instanceof PatientMaster) {
+			return (PatientMaster) patient;
+		}
+		if (patient == null) {
+			return null;
+		}
+		PatientMaster master = new PatientMaster();
+		copyFields(patient, master);
+		return master;
+	}
+
+	public static void copyFields(IisPatient from, IisPatient to) {
+		if (from == null || to == null) {
+			return;
+		}
+		to.setPatientId(from.getPatientId());
+		to.setTenant(from.getTenant());
+		if (from.getBusinessIdentifiers() != null) {
+			to.setBusinessIdentifiers(new ArrayList<>(from.getBusinessIdentifiers()));
+		}
+		to.setReportedDate(from.getReportedDate());
+		to.setUpdatedDate(from.getUpdatedDate());
+		if (from.getPatientNames() != null) {
+			to.setPatientNames(new ArrayList<>(from.getPatientNames()));
+		}
+		to.setMotherMaidenName(from.getMotherMaidenName());
+		to.setBirthDate(from.getBirthDate());
+		to.setSex(from.getSex());
+		if (from.getRaces() != null) {
+			to.setRaces(new ArrayList<>(from.getRaces()));
+		}
+		if (from.getAddresses() != null) {
+			to.setAddresses(new ArrayList<>(from.getAddresses()));
+		}
+		if (from.getPhones() != null) {
+			to.setPhones(new ArrayList<>(from.getPhones()));
+		}
+		to.setEmail(from.getEmail());
+		to.setEthnicity(from.getEthnicity());
+		to.setBirthFlag(from.getBirthFlag());
+		to.setBirthOrder(from.getBirthOrder());
+		to.setDeathFlag(from.getDeathFlag());
+		to.setDeathDate(from.getDeathDate());
+		to.setPublicityIndicator(from.getPublicityIndicator());
+		to.setPublicityIndicatorDate(from.getPublicityIndicatorDate());
+		to.setProtectionIndicator(from.getProtectionIndicator());
+		to.setProtectionIndicatorDate(from.getProtectionIndicatorDate());
+		to.setRegistryStatusIndicator(from.getRegistryStatusIndicator());
+		to.setRegistryStatusIndicatorDate(from.getRegistryStatusIndicatorDate());
+		if (from.getPatientGuardians() != null) {
+			to.setPatientGuardians(new ArrayList<>(from.getPatientGuardians()));
+		}
+		to.setManagingOrganizationId(from.getManagingOrganizationId());
+		to.setGeneralPractitionerId(from.getGeneralPractitionerId());
+	}
+
 	private static PatientReported asReported(PatientMaster master) {
 		PatientReported reported = new PatientReported();
 		reported.setPatientId(master.getPatientId());
