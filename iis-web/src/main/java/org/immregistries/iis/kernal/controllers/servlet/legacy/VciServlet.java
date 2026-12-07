@@ -14,6 +14,7 @@ import org.hibernate.SessionFactory;
 import org.immregistries.iis.kernal.controllers.servlet.TenantController;
 import org.immregistries.iis.kernal.controllers.servlet.util.Html;
 import org.immregistries.iis.kernal.controllers.servlet.util.UiUtil;
+import org.immregistries.iis.kernal.service.VciIssuerUrlService;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -31,6 +32,9 @@ public class VciServlet {
 
   @Autowired
   private UiUtil uiUtil;
+
+  @Autowired
+  private VciIssuerUrlService vciIssuerUrlService;
 
   public static final Map<String, String> GENDER_MAP;
 
@@ -145,7 +149,7 @@ public class VciServlet {
         ObjectMapper mapper = new ObjectMapper();
 
         Map<String, Object> verifiableCredential = new HashMap<>();
-        verifiableCredential.put("iss", "https://sabbia.westus2.cloudapp.azure.com/issuer");
+        verifiableCredential.put("iss", vciIssuerUrlService.getIssuerUrl(req));
         verifiableCredential.put("nbf", System.currentTimeMillis() / 1000L);
 
         Map<String, Object> vcObj = new HashMap<>();

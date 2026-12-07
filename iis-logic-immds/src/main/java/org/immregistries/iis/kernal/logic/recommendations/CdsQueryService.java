@@ -51,9 +51,19 @@ public abstract class CdsQueryService<ImmunizationRecommendation extends IAnyRes
 	}
 
 	public List<ForecastActual> doForecast(IisPatient patient, List<? extends IisVaccination> iisVaccinations, Tenant tenant, Date date) {
+		return forecast(patient, iisVaccinations, tenant, date).getForecastActualList();
+	}
+
+	/**
+	 * Calls the configured CDS engine and reports whether the engine answered. Unlike a bare null list, the result
+	 * distinguishes "the engine failed" from "the engine returned no forecast", so a query response can say that the
+	 * evaluation and forecast are missing because the engine is down.
+	 */
+	public CdsForecastResult forecast(IisPatient patient, List<? extends IisVaccination> iisVaccinations, Tenant tenant, Date date) {
 		CodeMap codeMap = codeMapManagerService.getCodeMap();
 		List<ForecastActual> forecastActualList = null;
 		Set<ProcessingFlavor> processingFlavorSet = tenant.getProcessingFlavorSet();
+		String engineUrl = null;
 		try {
 			TestCase testCase = new TestCase();
 			testCase.setEvalDate(date);
@@ -92,23 +102,40 @@ public abstract class CdsQueryService<ImmunizationRecommendation extends IAnyRes
 			} else {
 				cdsConnection = cdsConnectionPropertiesService.getDefaultConnection();
 			}
-			software.setServiceUrl(cdsConnection.getUrl());
+			engineUrl = cdsConnection.getUrl();
+			if (engineUrl == null || engineUrl.isBlank()) {
+				logger.error("No CDS engine URL is configured for connection {}", cdsConnection.getName());
+				return CdsForecastResult.engineUnavailable(engineUrl, "no CDS engine URL configured");
+			}
+			software.setServiceUrl(engineUrl);
 			software.setService(cdsConnection.getService());
 
 			ConnectorInterface connector = ConnectFactory.createConnecter(software, VaccineGroup.getForecastItemList());
+			if (connector == null) {
+				logger.error("No CDS connector for service {} at {}", cdsConnection.getService(), engineUrl);
+				return CdsForecastResult.engineUnavailable(engineUrl, "unsupported CDS service " + cdsConnection.getService());
+			}
 			connector.setLogText(false);
-			try {
-
-				SoftwareResult softwareResult = new SoftwareResult();
-				forecastActualList = connector.queryForForecast(testCase, softwareResult);
-//				logger.info("swr {}", softwareResult.getLogText());
-			} catch (IOException ioe) {
-				logger.error("Unable to query for forecast", ioe);
+			SoftwareResult softwareResult = new SoftwareResult();
+			forecastActualList = connector.queryForForecast(testCase, softwareResult);
+			if (forecastActualList == null || softwareResult.getSoftwareResultStatus() == SoftwareResultStatus.PROBLEM) {
+				logger.error("CDS engine {} did not return a forecast (status {})", engineUrl, softwareResult.getSoftwareResultStatus());
+				return CdsForecastResult.engineUnavailable(engineUrl, "engine reported a problem");
 			}
 		} catch (Exception e) {
-			logger.error("Unable to query for forecast", e);
+			logger.error("Unable to query the CDS engine at {} for a forecast", engineUrl, e);
+			return CdsForecastResult.engineUnavailable(engineUrl, rootCauseMessage(e));
 		}
-		return forecastActualList;
+		return CdsForecastResult.success(forecastActualList, engineUrl);
+	}
+
+	private static String rootCauseMessage(Throwable t) {
+		Throwable cause = t;
+		while (cause.getCause() != null && cause.getCause() != cause) {
+			cause = cause.getCause();
+		}
+		String message = cause.getMessage();
+		return cause.getClass().getSimpleName() + (message == null || message.isBlank() ? "" : ": " + message);
 	}
 
 }

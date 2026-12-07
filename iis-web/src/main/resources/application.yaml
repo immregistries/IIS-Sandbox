@@ -30,14 +30,18 @@ iis:
 
   cds:
     #    Configuration on CDS Engines connections, currently does not support
-    default_connection: localhost-lonestar
-    default_ice_connection: localhost-ice
+    #    Each value can be overridden with an environment variable, so a deployment picks
+    #    its engine without a code change. The default LoneStar URL is the engine used by
+    #    the IIS Sandbox on informatics.immregistries.org.
+    default_connection: ${IIS_CDS_DEFAULT_CONNECTION:lonestar}
+    default_ice_connection: ${IIS_CDS_DEFAULT_ICE_CONNECTION:ice}
     connections:
-      - name: sabbia-lonestar
-        url: "https://sabbia.westus2.cloudapp.azure.com/lonestar/forecast"
+      - name: lonestar
+        url: "${IIS_CDS_LONESTAR_URL:https://informatics.immregistries.org/lonestar/forecast}"
         service: "lsvf"
-      - name: sabbia-ice
-        url: "https://sabbia.westus2.cloudapp.azure.com/opencds-decision-support-service/evaluate"
+      - name: ice
+        # No default ICE URL: set IIS_CDS_ICE_URL where an ICE service is available.
+        url: "${IIS_CDS_ICE_URL:}"
         service: "ice"
       - name: localhost-lonestar
         url: "https://localhost:8089/lonestar/forecast"
@@ -45,6 +49,11 @@ iis:
       - name: localhost-ice
         url: "https://localhost:8089/opencds-decision-support-service/evaluate"
         service: "ice"
+  vci:
+    # Issuer ("iss") written into the verifiable credentials built by the VCI demo pages.
+    # When blank, the issuer is derived from the incoming request: its scheme and host,
+    # plus the servlet context path, plus /issuer.
+    issuer-url: "${IIS_VCI_ISSUER_URL:}"
 spring:
   security:
     oauth2:

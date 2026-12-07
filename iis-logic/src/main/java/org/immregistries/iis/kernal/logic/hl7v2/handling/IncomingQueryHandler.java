@@ -15,6 +15,7 @@ import org.immregistries.iis.kernal.logic.hl7v2.ack.IisReportableUtilService;
 import org.immregistries.iis.kernal.logic.hl7v2.ack.V2DateParseService;
 import org.immregistries.iis.kernal.logic.hl7v2.writing.Hl7MessageWriter;
 import org.immregistries.iis.kernal.logic.hl7v2.writing.RspVaccineCode;
+import org.immregistries.iis.kernal.logic.recommendations.CdsForecastResult;
 import org.immregistries.iis.kernal.logic.recommendations.CdsQueryService;
 import org.immregistries.iis.kernal.logic.validation.ProcessingException;
 import org.immregistries.iis.kernal.logic.validation.ValidationService;
@@ -274,6 +275,20 @@ public class IncomingQueryHandler {
 			}
 		}
 
+		/*
+		 * The CDS engine is called before the MSA/ERR segments are written, so that a failed engine call can be reported
+		 * in an ERR segment instead of leaving a Z42 that silently has no evaluation or forecast.
+		 */
+		CdsForecastResult cdsForecastResult = null;
+		if (sendInformations && sendBackForecast && patientMaster != null
+			&& (profileId.equals(RSP_Z32_MATCH) || profileId.equals(RSP_Z42_MATCH_WITH_FORECAST))) {
+			cdsForecastResult = cdsQueryService.forecast(patientMaster, vaccinationMasterList, tenant, new Date());
+			if (cdsForecastResult.isEngineUnavailable()) {
+				iisReportables.add(iisReportableUtilService.fromProcessingException(new ProcessingException(
+					cdsForecastResult.unavailableNoticeText(), null, 0, 0, IisReportableSeverityLevel.INFO)));
+			}
+		}
+
 		{
 			String sendersUniqueId = reader.getValue(10);
 			String processingId = mqeMessageServiceResponse.getMessageObjects().getMessageHeader().getProcessingStatus();
@@ -321,10 +336,7 @@ public class IncomingQueryHandler {
 					hl7MessageWriter.printQueryNK1(patientMaster, sb, codeMap);
 				}
 
-				List<ForecastActual> forecastActualList = null;
-				if (sendBackForecast) {
-					forecastActualList = cdsQueryService.doForecast(patientMaster, vaccinationMasterList, tenant, new Date());
-				}
+				List<ForecastActual> forecastActualList = cdsForecastResult == null ? null : cdsForecastResult.getForecastActualList();
 
 				int obxSetId = 0;
 				int obsSubId = 0;

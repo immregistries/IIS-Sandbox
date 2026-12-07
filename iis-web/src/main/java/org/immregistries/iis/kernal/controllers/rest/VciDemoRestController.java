@@ -6,6 +6,9 @@ import ca.uhn.hl7v2.model.Message;
 import ca.uhn.hl7v2.parser.Parser;
 import ca.uhn.hl7v2.util.Terser;
 import org.immregistries.iis.kernal.controllers.IisRestPath;
+import jakarta.servlet.http.HttpServletRequest;
+import org.immregistries.iis.kernal.service.VciIssuerUrlService;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.*;
@@ -15,6 +18,9 @@ import static org.immregistries.iis.kernal.controllers.IisRestPath.BasePath.VCI_
 @RestController
 @RequestMapping(IisRestPath.BasePath.REST_PATH + VCI_DEMO_PATH)
 public class VciDemoRestController {
+
+	@Autowired
+	private VciIssuerUrlService vciIssuerUrlService;
 
 	private static final Map<String, String> GENDER_MAP;
 
@@ -73,7 +79,7 @@ public class VciDemoRestController {
 	}
 
 	@PostMapping(value = "/convert", consumes = "text/plain")
-	public VciConversionResult convert(@RequestBody String rspMessage) throws Exception {
+	public VciConversionResult convert(@RequestBody String rspMessage, HttpServletRequest request) throws Exception {
 		HapiContext context = new DefaultHapiContext();
 		Parser p = context.getGenericParser();
 		Message hapiMsg = p.parse(rspMessage);
@@ -114,7 +120,7 @@ public class VciDemoRestController {
 		fhirImm.put("lotNumber", lotNumber);
 
 		Map<String, Object> vc = new LinkedHashMap<>();
-		vc.put("iss", "https://sabbia.westus2.cloudapp.azure.com/issuer");
+		vc.put("iss", vciIssuerUrlService.getIssuerUrl(request));
 		vc.put("nbf", System.currentTimeMillis() / 1000L);
 		vc.put("vc", Map.of(
 			"@context", List.of("https://www.w3.org/2018/credentials/v1"),
