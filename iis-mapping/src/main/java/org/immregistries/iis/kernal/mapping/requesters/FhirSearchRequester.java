@@ -357,7 +357,7 @@ public class FhirSearchRequester {
 			hasCriteria = true;
 		}
 		if (patientForMatchQuery.getBirthDate() != null) {
-			searchParameterMap.add("birthdate", new DateParam(ParamPrefixEnum.EQ, patientForMatchQuery.getBirthDate()));
+			searchParameterMap.add("birthdate", new DateParam(ParamPrefixEnum.EQUAL, patientForMatchQuery.getBirthDate()));
 			hasCriteria = true;
 		}
 		return hasCriteria ? searchParameterMap : null;
