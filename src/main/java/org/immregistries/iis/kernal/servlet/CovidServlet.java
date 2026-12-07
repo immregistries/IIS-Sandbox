@@ -2,6 +2,7 @@ package org.immregistries.iis.kernal.servlet;
 
 import java.io.IOException;
 import java.io.PrintWriter;
+import java.io.StringWriter;
 import java.text.ParseException;
 import java.text.SimpleDateFormat;
 import java.util.Calendar;
@@ -141,8 +142,6 @@ public class CovidServlet extends HttpServlet {
             }
           }
           List<VaccinationReported> vaccinationReportedList;
-          out.print(
-              "<textarea cols=\"80\" rows=\"30\" style=\"white-space: nowrap;  overflow: auto;\">");
           {
             Query query = dataSession.createQuery(
                 "from VaccinationReported where reportedDate >= :dateStart and reportedDate <= :dateEnd "
@@ -153,7 +152,9 @@ public class CovidServlet extends HttpServlet {
             vaccinationReportedList = query.list();
           }
 
-          printHeaderLine(out);
+          StringWriter exportBuf = new StringWriter();
+          PrintWriter exportOut = new PrintWriter(exportBuf);
+          printHeaderLine(exportOut);
           for (VaccinationReported vaccinationReported : vaccinationReportedList) {
             if (cvxCodeSet.contains(vaccinationReported.getVaccineCvxCode())) {
               if (vaccinationReported.getCompletionStatus().equals("NA")) {
@@ -161,10 +162,11 @@ public class CovidServlet extends HttpServlet {
                 continue;
               }
               int doseNumber = getDoseNumber(dataSession, vaccinationReported);
-              printLine(out, vaccinationReported, includePhi, doseNumber);
+              printLine(exportOut, vaccinationReported, includePhi, doseNumber);
             }
           }
-          out.println("</textarea>");
+          exportOut.flush();
+          writeExportTextarea(out, exportBuf.toString());
         }
       }
       out.println("    </div>");
@@ -488,6 +490,14 @@ public class CovidServlet extends HttpServlet {
       out.print(i);
     }
     out.print("\t");
+  }
+
+
+  static void writeExportTextarea(PrintWriter out, String exportText) {
+    out.print(
+        "<textarea cols=\"80\" rows=\"30\" style=\"white-space: nowrap;  overflow: auto;\">");
+    out.print(Html.escape(exportText));
+    out.println("</textarea>");
   }
 
 }
