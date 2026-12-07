@@ -282,7 +282,13 @@ public class FhirSearchRequester {
 		IBundleProvider bundleProvider = searchRegularRecord(PatientMapper.PATIENT_FHIR_TYPE_NAME, searchParameterMap);
 		if (!bundleProvider.isEmpty()) {
 			for (IBaseResource resource : bundleProvider.getAllResources()) {
-				patientList.add((PatientMaster) mappingService.localObjectMaster((IAnyResource) resource));
+				// localObjectMaster returns null for a non-golden patient, which dropped
+				// every source patient. Map the source record as reported and present it
+				// as a master, the same way source immunizations are handled.
+				PatientReported reported = (PatientReported) mappingService.localObjectReported((IAnyResource) resource);
+				if (reported != null) {
+					patientList.add(PatientMatchSelector.asMaster(reported));
+				}
 			}
 		}
 		return patientList;
