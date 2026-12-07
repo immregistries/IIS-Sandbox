@@ -93,7 +93,7 @@ public class PatientRestController extends BaseTenantTiedRest {
 			HttpServletRequest req) {
 		ReferenceParam referenceParam = new ReferenceParam().setValue(patientId);
 		referenceParam.setMdmExpand(isGolden);
-		return fhirSearchRequester.searchVaccinationMasterGoldenList(
+		return fhirSearchRequester.searchVaccinationMasterPreferGolden(
 				new SearchParameterMap().add("patient", referenceParam));
 	}
 

@@ -3,7 +3,6 @@ package org.immregistries.iis.kernal.mapping.requesters;
 import ca.uhn.fhir.context.FhirContext;
 import ca.uhn.fhir.jpa.api.dao.DaoRegistry;
 import ca.uhn.fhir.jpa.api.dao.IFhirResourceDao;
-import ca.uhn.fhir.jpa.api.model.DaoMethodOutcome;
 import ca.uhn.fhir.rest.api.MethodOutcome;
 import ca.uhn.fhir.rest.gclient.ICriterion;
 import ca.uhn.fhir.rest.server.exceptions.InvalidRequestException;
@@ -45,36 +44,39 @@ public abstract class FhirSaveRequester<Patient extends IAnyResource, Immunizati
 	 */
 	protected MethodOutcome save(boolean createOnly, IAnyResource resource, ICriterion... where) {
 		IFhirResourceDao dao = daoRegistry.getResourceDao(resource);
+		if (createOnly) {
+			clearBlankId(resource);
+			return dao.create(resource, requestTenantUtil.requestDetailsWithPartitionName());
+		}
 		String params = FhirRequesterUtil.stringCriterionList(fhirContext, where);
 		if (StringUtils.isNotBlank(params)) {
-			// If not empty add &
-			params += "&";
-			params += NOT_GOLDEN_CRITERION;
-		}
-		DaoMethodOutcome outcome;
-		if (createOnly) {
-			return dao.create(resource, requestTenantUtil.requestDetailsWithPartitionName());
-		} else
+			params += "&" + NOT_GOLDEN_CRITERION;
 			try {
-				// IUpdateTyped updateTyped =
-				// repositoryClientFactory.getFhirClient().update().resource(resource);
-				// if (where.length == 0) {
-				// return updateTyped.execute();
-				// }
-				// IUpdateWithQueryTyped updateWithQueryTyped =
-				// updateTyped.conditional().where(where[0]);
-				// for (int i = 1; i < where.length; i++) {
-				// updateWithQueryTyped = updateWithQueryTyped.and(where[i]);
-				// }
-				// return updateWithQueryTyped.execute();
 				return dao.update(resource, params, requestTenantUtil.requestDetailsWithPartitionName());
 			} catch (InvalidRequestException invalidRequestException) {
+				clearBlankId(resource);
 				return dao.create(resource, requestTenantUtil.requestDetailsWithPartitionName());
 			}
-		// catch (JdbcBatchUpdateException jdbcBatchUpdateException) {
-		// return dao.create(resource,
-		// TenantUtil.get().requestDetailsWithPartitionName());
-		// }
+		}
+		// No match criteria: update by id when one is present. A blank id or
+		// empty match URL used to run as an untargeted update and could
+		// overwrite an earlier Immunization in the same VXU.
+		if (hasResourceId(resource)) {
+			return dao.update(resource, requestTenantUtil.requestDetailsWithPartitionName());
+		}
+		clearBlankId(resource);
+		return dao.create(resource, requestTenantUtil.requestDetailsWithPartitionName());
+	}
+
+	private static boolean hasResourceId(IAnyResource resource) {
+		return resource != null && resource.getIdElement() != null
+			&& StringUtils.isNotBlank(resource.getIdElement().getIdPart());
+	}
+
+	private static void clearBlankId(IAnyResource resource) {
+		if (resource != null && !hasResourceId(resource)) {
+			resource.setId((String) null);
+		}
 	}
 
 

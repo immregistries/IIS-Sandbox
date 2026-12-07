@@ -48,7 +48,7 @@ public class VaccinationRestController extends BaseTenantTiedRest {
             parameters.add("patient", new ReferenceParam(patientId));
         }
         @SuppressWarnings("unchecked")
-        List<VaccinationMaster> result = fhirSearchRequester.searchVaccinationMasterGoldenList(parameters);
+        List<VaccinationMaster> result = fhirSearchRequester.searchVaccinationMasterPreferGolden(parameters);
         return result;
     }
 

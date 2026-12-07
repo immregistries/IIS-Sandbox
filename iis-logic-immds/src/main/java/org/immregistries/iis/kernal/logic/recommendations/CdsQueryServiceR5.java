@@ -35,7 +35,7 @@ public class CdsQueryServiceR5 extends CdsQueryService<ImmunizationRecommendatio
 	private FhirSearchRequester fhirSearchRequester;
 
 	public ImmunizationRecommendation queryCds(Tenant tenant, Date date, IisPatient iisPatient) {
-		List<VaccinationMaster> vaccinationMasterList = fhirSearchRequester.searchVaccinationMasterGoldenList(
+		List<VaccinationMaster> vaccinationMasterList = fhirSearchRequester.searchVaccinationMasterPreferGolden(
 			new SearchParameterMap("patient",
 				new ReferenceParam("Patient/" + iisPatient.getPatientId()).setMdmExpand(true)));
 		Parameters parameters = queryCds(tenant, date, iisPatient, vaccinationMasterList);

@@ -242,7 +242,9 @@ public class ImmunizationMapperR5 extends ImmunizationMapper<Immunization> imple
 		/*
 		 * Id
 		 */
-		i.setId(StringUtils.defaultString(vr.getVaccinationId()));
+		if (StringUtils.isNotBlank(vr.getVaccinationId())) {
+			i.setId(vr.getVaccinationId());
+		}
 		/*
 		 * Last updated Date
 		 */
