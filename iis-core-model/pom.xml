@@ -242,7 +242,7 @@
         <dependency>
             <groupId>org.immregistries</groupId>
             <artifactId>mqe-validator</artifactId>
-            <version>2021.7-BETA</version>
+            <version>2022.9-BETA</version>
             <exclusions>
                 <exclusion>
                     <groupId>org.apache.commons</groupId>

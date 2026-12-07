@@ -5,21 +5,37 @@ name: Java CI with Maven
 
 on:
   push:
-    branches: 
-      - '**' 
+    branches:
+      - "**"
   pull_request:
-    branches: [ master ]
+    branches: [master, dev]
 
 jobs:
   build:
-
     runs-on: ubuntu-latest
 
     steps:
-    - uses: actions/checkout@v2
-    - name: Set up JDK 17
-      uses: actions/setup-java@v1
-      with:
-        java-version: 17
-    - name: Build with Maven
-      run: mvn -B package --file pom.xml
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: "17"
+          distribution: temurin
+
+      - name: Set up sbt
+        uses: sbt/setup-sbt@v1
+
+      - name: Cache Maven repository
+        uses: actions/cache@v4
+        with:
+          path: ~/.m2/repository
+          key: ${{ runner.os }}-m2-iis-deps-${{ hashFiles('dependencies.json', 'scripts/ci-install-unpublished-deps.sh', 'scripts/install-nist-v2-validation.sh') }}
+          restore-keys: |
+            ${{ runner.os }}-m2-iis-deps-
+
+      - name: Install unpublished Maven dependencies
+        run: ./scripts/ci-install-unpublished-deps.sh
+
+      - name: Build with Maven
+        run: mvn -B package --file pom.xml

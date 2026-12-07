@@ -8,12 +8,11 @@
     <version>${revision}</version>
     <packaging>pom</packaging>
 
-    <repositories>
-        <repository>
-            <id>hit-nexus</id>
-            <url>https://hit-nexus.nist.gov/repository/releases</url>
-        </repository>
-    </repositories>
+    <!-- Unpublished artifacts such as ca.uhn.hapi.fhir:hapi-fhir:8.0.0-IIS
+         are installed from source with dependencies.sh and
+         scripts/install-nist-v2-validation.sh. The former repository at
+         https://hit-nexus.nist.gov/repository/releases now redirects to an
+         HTML page, so it must not be listed here. -->
 
     <!-- one-liner to take you to the cloud with settings form the application.yaml file: -->
     <!-- 'mvn clean package com.google.cloud.tools:jib-maven-plugin:dockerBuild -Dimage=distroless-hapi && docker run -p 8080:8080 -e spring.batch.job.enabled=false distroless-hapi' -->
