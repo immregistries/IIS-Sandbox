@@ -59,8 +59,8 @@ public class VciServlet extends HttpServlet {
           + "OBX|10|TS|29769-7^Date vaccine information statement presented^LN|4|20210327||||||F||||||\r\n"
           + "ORC|RE||9999^IIS\r\n";
 
-  private Map<String, Object> fhirImm = new HashMap<>();
-  private Map<String, Object> fhirPatient = new HashMap<>();
+  static final String SESSION_FHIR_PATIENT = "vciFhirPatient";
+  static final String SESSION_FHIR_IMM = "vciFhirImm";
   private static SessionFactory factory;
 
   public static Session getDataSession() {
@@ -103,6 +103,7 @@ public class VciServlet extends HttpServlet {
         String immDate = im.substring(0, 4) + "-" + im.substring(4, 6) + "-" + im.substring(6, 8);
         String lotNumber = terser.get("/.RXA-15");
 
+        Map<String, Object> fhirPatient = new HashMap<>();
         fhirPatient.put("resourceType", "Patient");
         fhirPatient.put("gender", gender);
         fhirPatient.put("birthDate", birthDate);
@@ -116,6 +117,7 @@ public class VciServlet extends HttpServlet {
         ObjectMapper mapper = new ObjectMapper();
         message = mapper.writeValueAsString(fhirPatient);
 
+        Map<String, Object> fhirImm = new HashMap<>();
         fhirImm.put("resourceType", "Immunization");
         fhirImm.put("status", "completed");
 
@@ -135,8 +137,11 @@ public class VciServlet extends HttpServlet {
         fhirImm.put("lotNumber", lotNumber);
 
         message += "\n" + mapper.writeValueAsString(fhirImm);
+        storeFhirResources(session, fhirPatient, fhirImm);
 
       } else if ("verifiableCredential".equals(conversionStep)) {
+        Map<String, Object> fhirPatient = getFhirPatient(session);
+        Map<String, Object> fhirImm = getFhirImm(session);
 
         ObjectMapper mapper = new ObjectMapper();
 
@@ -231,4 +236,28 @@ public class VciServlet extends HttpServlet {
     out.flush();
     out.close();
   }
+
+  static void storeFhirResources(HttpSession session, Map<String, Object> fhirPatient,
+      Map<String, Object> fhirImm) {
+    session.setAttribute(SESSION_FHIR_PATIENT, fhirPatient);
+    session.setAttribute(SESSION_FHIR_IMM, fhirImm);
+  }
+
+  static Map<String, Object> getFhirPatient(HttpSession session) {
+    return getSessionMap(session, SESSION_FHIR_PATIENT);
+  }
+
+  static Map<String, Object> getFhirImm(HttpSession session) {
+    return getSessionMap(session, SESSION_FHIR_IMM);
+  }
+
+  @SuppressWarnings("unchecked")
+  private static Map<String, Object> getSessionMap(HttpSession session, String name) {
+    Object value = session.getAttribute(name);
+    if (value instanceof Map) {
+      return (Map<String, Object>) value;
+    }
+    return new HashMap<>();
+  }
+
 }
