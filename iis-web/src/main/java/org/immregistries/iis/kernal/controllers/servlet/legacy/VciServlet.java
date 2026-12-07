@@ -9,8 +9,10 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import jakarta.servlet.http.HttpSession;
 import org.hibernate.SessionFactory;
 import org.immregistries.iis.kernal.controllers.servlet.TenantController;
+import org.immregistries.iis.kernal.controllers.servlet.util.Html;
 import org.immregistries.iis.kernal.controllers.servlet.util.UiUtil;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -63,8 +65,8 @@ public class VciServlet {
       + "OBX|10|TS|29769-7^Date vaccine information statement presented^LN|4|20210327||||||F||||||\r\n"
       + "ORC|RE||9999^IIS\r\n";
 
-  private final Map<String, Object> fhirImm = new HashMap<>();
-  private final Map<String, Object> fhirPatient = new HashMap<>();
+  static final String SESSION_FHIR_PATIENT = "vciFhirPatient";
+  static final String SESSION_FHIR_IMM = "vciFhirImm";
   private static SessionFactory factory;
 
   @PostMapping
@@ -77,6 +79,7 @@ public class VciServlet {
   protected void doGet(HttpServletRequest req, HttpServletResponse resp)
       throws ServletException, IOException {
 
+    HttpSession session = req.getSession(true);
     resp.setContentType("text/html");
     PrintWriter out = new PrintWriter(resp.getOutputStream());
     try {
@@ -99,6 +102,7 @@ public class VciServlet {
         String immDate = im.substring(0, 4) + "-" + im.substring(4, 6) + "-" + im.substring(6, 8);
         String lotNumber = terser.get("/.RXA-15");
 
+        Map<String, Object> fhirPatient = new HashMap<>();
         fhirPatient.put("resourceType", "Patient");
         fhirPatient.put("gender", gender);
         fhirPatient.put("birthDate", birthDate);
@@ -112,6 +116,7 @@ public class VciServlet {
         ObjectMapper mapper = new ObjectMapper();
         message = mapper.writeValueAsString(fhirPatient);
 
+        Map<String, Object> fhirImm = new HashMap<>();
         fhirImm.put("resourceType", "Immunization");
         fhirImm.put("status", "completed");
 
@@ -131,8 +136,11 @@ public class VciServlet {
         fhirImm.put("lotNumber", lotNumber);
 
         message += "\n" + mapper.writeValueAsString(fhirImm);
+        storeFhirResources(session, fhirPatient, fhirImm);
 
       } else if ("verifiableCredential".equals(conversionStep)) {
+        Map<String, Object> fhirPatient = getFhirPatient(session);
+        Map<String, Object> fhirImm = getFhirImm(session);
 
         ObjectMapper mapper = new ObjectMapper();
 
@@ -180,7 +188,7 @@ public class VciServlet {
             "      <textarea class=\"w3-input\" name=\""
                 + PARAM_MESSAGE
                 + "\" rows=\"15\" cols=\"160\">"
-                + EXAMPLE_RSP
+                + Html.escape(EXAMPLE_RSP)
                 + "</textarea></td>");
         out.println("    <div class=\"w3-container w3-half w3-margin-top\">");
         out.println("    <div class=\"w3-container w3-card-4\">");
@@ -195,7 +203,7 @@ public class VciServlet {
             "      <textarea class=\"w3-input\" name=\""
                 + PARAM_MESSAGE
                 + "\" rows=\"15\" cols=\"160\">"
-                + message
+                + Html.escape(message)
                 + "</textarea></td>");
         out.println("    <div class=\"w3-container w3-half w3-margin-top\">");
         out.println(
@@ -209,7 +217,7 @@ public class VciServlet {
             "      <textarea class=\"w3-input\" name=\""
                 + PARAM_MESSAGE
                 + "\" rows=\"15\" cols=\"160\">"
-                + message
+                + Html.escape(message)
                 + "</textarea></td>");
         out.println("    <div class=\"w3-container w3-half w3-margin-top\">");
         out.println(
@@ -227,4 +235,28 @@ public class VciServlet {
     out.flush();
     out.close();
   }
+
+  static void storeFhirResources(HttpSession session, Map<String, Object> fhirPatient,
+      Map<String, Object> fhirImm) {
+    session.setAttribute(SESSION_FHIR_PATIENT, fhirPatient);
+    session.setAttribute(SESSION_FHIR_IMM, fhirImm);
+  }
+
+  static Map<String, Object> getFhirPatient(HttpSession session) {
+    return getSessionMap(session, SESSION_FHIR_PATIENT);
+  }
+
+  static Map<String, Object> getFhirImm(HttpSession session) {
+    return getSessionMap(session, SESSION_FHIR_IMM);
+  }
+
+  @SuppressWarnings("unchecked")
+  private static Map<String, Object> getSessionMap(HttpSession session, String name) {
+    Object value = session.getAttribute(name);
+    if (value instanceof Map) {
+      return (Map<String, Object>) value;
+    }
+    return new HashMap<>();
+  }
+
 }
