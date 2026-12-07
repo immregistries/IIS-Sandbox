@@ -397,7 +397,13 @@ public class IncomingQueryHandler {
 					new SearchParameterMap("subject", new ReferenceParam().setMdmExpand(true).setValue("Patient/" + patientMaster.getPatientId()))
 						.add("part-of", new ReferenceParam().setMissing(true))
 				);
+				/*
+				 * Observations that are not about an administered vaccine (contraindications, immunity, adverse events) are
+				 * returned like they are sent, each under its own CVX 998 "no vaccination administered" RXA
+				 */
 				for (ObservationMaster observationMaster : observationReportedPatientList) {
+					hl7MessageWriter.printORC(tenant, sb, null, false);
+					hl7MessageWriter.printNoVaccinationRxa(sb, Hl7MessageWriter.nonVaccineObservationDate(observationMaster), sdf);
 					obxSetId++;
 					obsSubId++;
 					hl7MessageWriter.printObx(sb, obxSetId, obsSubId, observationMaster);
@@ -409,50 +415,7 @@ public class IncomingQueryHandler {
 
 				if (sendBackForecast && forecastActualList != null && !forecastActualList.isEmpty()) {
 					hl7MessageWriter.printORC(tenant, sb, null, false);
-					sb.append("RXA");
-					// RXA-1
-					sb.append("|0");
-					// RXA-2
-					sb.append("|1");
-					// RXA-3
-					sb.append("|" + sdf.format(new Date()));
-					// RXA-4
-					sb.append("|");
-					// RXA-5
-					sb.append("|998^No Vaccination Administered^CVX");
-					// RXA-6
-					sb.append("|999");
-					{
-						// RXA-7
-						sb.append("|");
-						// RXA-8
-						sb.append("|");
-						// RXA-9
-						sb.append("|");
-						// RXA-10
-						sb.append("|");
-						// RXA-11
-						sb.append("|");
-						// RXA-12
-						sb.append("|");
-						// RXA-13
-						sb.append("|");
-						// RXA-14
-						sb.append("|");
-						// RXA-15
-						sb.append("|");
-						// RXA-16
-						sb.append("|");
-						// RXA-17
-						sb.append("|");
-						// RXA-18
-						sb.append("|");
-						// RXA-19
-						sb.append("|");
-						// RXA-20
-					}
-					sb.append("|NA");
-					sb.append("\r");
+					hl7MessageWriter.printNoVaccinationRxa(sb, new Date(), sdf);
 					HashSet<String> cvxAddedSet = new HashSet<>();
 					for (ForecastActual forecastActual : forecastActualList) {
 						String cvx = forecastActual.getVaccineGroup().getVaccineCvx();

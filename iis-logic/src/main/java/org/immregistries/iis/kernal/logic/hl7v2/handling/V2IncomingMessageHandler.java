@@ -14,6 +14,7 @@ import org.immregistries.iis.kernal.logic.hl7v2.writing.Hl7MessageWriter;
 import org.immregistries.iis.kernal.logic.validation.*;
 import org.immregistries.iis.kernal.mapping.requesters.FhirSaveRequester;
 import org.immregistries.iis.kernal.mapping.requesters.FhirSearchRequester;
+import org.immregistries.iis.kernal.mapping.requesters.ObservationMatchSelector;
 import org.immregistries.iis.kernal.model.*;
 import org.immregistries.iis.kernal.model.ack.IisReportable;
 import org.immregistries.iis.kernal.model.ack.IisReportableSeverityLevel;
@@ -225,30 +226,30 @@ public class V2IncomingMessageHandler extends IncomingMessageHandler<HL7Reader, 
 			obxCount++;
 			String subId = reader.getValue(4);
 			/*
-			 * If no sub id or sub id changed, no main observation is set in iteration,
-			 * Saving if changing the main observation
+			 * An OBX starts a new observation when it has no sub id, or a sub id different from the previous OBX.
+			 * OBX segments that repeat the sub id of the current observation are its components.
 			 */
-			if (StringUtils.isBlank(subId) || !StringUtils.equals(previousSubId, subId)) {
-				if (currentMainObservation != null) {
-					observationValidator.processAndValidateObservationReported(currentMainObservation, iisReportableList, processingFlavorSet, obxCount, patientReported.getBirthDate());
-					fhirSaveRequester.saveObservationReported(currentMainObservation);
-					currentMainObservation = null;
-				}
+			boolean startsNewObservation = currentMainObservation == null || StringUtils.isBlank(subId) || !StringUtils.equals(previousSubId, subId);
+			if (startsNewObservation && currentMainObservation != null) {
+				observationValidator.processAndValidateObservationReported(currentMainObservation, iisReportableList, processingFlavorSet, obxCount, patientReported.getBirthDate());
+				fhirSaveRequester.saveObservationReported(currentMainObservation);
+				currentMainObservation = null;
 			}
 			/*
-			 * Reading Observation or Sub Observation
+			 * Reading Observation or Sub Observation. Components are never matched to a stored observation,
+			 * they are saved inside their main observation.
 			 */
-			ObservationReported observationReported = readObservations(reader, iisReportableList, patientReported, strictDate, obxCount, vaccinationReported, vaccination);
-//			if (currentMainObservation != null) {
-//				observationReported.setPartOfObservationId(currentMainObservation.getPartOfObservationId());
-//			}
-			/*
-			 * if subId Changed, new Main Observation, else add as subObservation
-			 */
-			if (!StringUtils.equals(previousSubId, subId) && StringUtils.isNotBlank(subId)) {
-				currentMainObservation = observationReported;
-			} else if (currentMainObservation != null) {
+			ObservationReported observationReported = readObservations(reader, iisReportableList, patientReported, strictDate, obxCount, vaccinationReported, vaccination, startsNewObservation);
+			if (!startsNewObservation) {
 				currentMainObservation.addComponent(observationReported);
+			} else if (StringUtils.isBlank(subId)) {
+				/*
+				 * No sub id, nothing can be grouped with it: it is an observation on its own
+				 */
+				observationValidator.processAndValidateObservationReported(observationReported, iisReportableList, processingFlavorSet, obxCount, patientReported.getBirthDate());
+				fhirSaveRequester.saveObservationReported(observationReported);
+			} else {
+				currentMainObservation = observationReported;
 			}
 			previousSubId = subId;
 		}
@@ -709,19 +710,15 @@ public class V2IncomingMessageHandler extends IncomingMessageHandler<HL7Reader, 
 	}
 
 
-	public ObservationReported readObservations(HL7Reader reader, List<IisReportable> iisReportableList, PatientReported patientReported, boolean strictDate, int obxCount, VaccinationReported vaccinationReported, VaccinationMaster vaccination) {
-		ObservationReported observationReported;
-		if (vaccination == null) {
-			observationReported = fhirSearchRequester.searchObservationReported(new SearchParameterMap("part-of", new ReferenceParam().setMissing(true))
-				.add("subject", new ReferenceParam(patientReported.getPatientId())));
-		} else {
-			observationReported = fhirSearchRequester.searchObservationReported(new SearchParameterMap("part-of", new ReferenceParam(vaccination.getVaccinationId())).add("subject", new ReferenceParam(patientReported.getPatientId())));
-		}
-		if (observationReported == null) {
-			observationReported = new ObservationReported();
-			observationReported.setReportedDate(new Date());
-		}
-
+	/**
+	 * Reads the current OBX into an observation. When matchStoredObservation is set, the observation takes over the id of the
+	 * stored observation with the same code and value in the same scope (the patient's own observations, or the
+	 * observations of the vaccination), so a repeated report updates it. Any other OBX is a new observation, it never
+	 * overwrites a different one.
+	 */
+	public ObservationReported readObservations(HL7Reader reader, List<IisReportable> iisReportableList, PatientReported patientReported, boolean strictDate, int obxCount, VaccinationReported vaccinationReported, VaccinationMaster vaccination, boolean matchStoredObservation) {
+		ObservationReported observationReported = new ObservationReported();
+		observationReported.setReportedDate(new Date());
 		observationReported.setPatientReportedId(patientReported.getPatientId());
 		if (vaccinationReported != null) {
 			observationReported.setVaccinationReportedId(vaccinationReported.getVaccinationId());
@@ -766,7 +763,34 @@ public class V2IncomingMessageHandler extends IncomingMessageHandler<HL7Reader, 
 			}
 		}
 		// TODO OBX-21 Business identifier
+
+		if (matchStoredObservation) {
+			String vaccinationId = vaccinationReported != null ? vaccinationReported.getVaccinationId() : (vaccination != null ? vaccination.getVaccinationId() : null);
+			ObservationReported stored = findStoredObservation(observationReported, patientReported, vaccinationId);
+			if (stored != null) {
+				observationReported.setObservationId(stored.getObservationId());
+				if (stored.getReportedDate() != null) {
+					observationReported.setReportedDate(stored.getReportedDate());
+				}
+			}
+		}
 		return observationReported;
+	}
+
+	/**
+	 * Looks for the stored observation the reported one updates: same patient, same scope (patient level when there is no
+	 * vaccination id, part of the vaccination otherwise), same observation code and value code.
+	 */
+	private ObservationReported findStoredObservation(ObservationReported observationReported, PatientReported patientReported, String vaccinationId) {
+		SearchParameterMap searchParameterMap;
+		if (StringUtils.isBlank(vaccinationId)) {
+			searchParameterMap = new SearchParameterMap("part-of", new ReferenceParam().setMissing(true));
+		} else {
+			searchParameterMap = new SearchParameterMap("part-of", new ReferenceParam("Immunization/" + vaccinationId));
+		}
+		searchParameterMap.add("subject", new ReferenceParam("Patient/" + patientReported.getPatientId()));
+		List<ObservationReported> storedObservations = fhirSearchRequester.searchObservationReportedList(searchParameterMap);
+		return ObservationMatchSelector.findExisting(storedObservations, observationReported);
 	}
 
 
