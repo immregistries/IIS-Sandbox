@@ -70,10 +70,42 @@ public class FhirSearchRequester {
 		IBundleProvider bundleProvider = searchGoldenRecord(ImmunizationMapper.IMMUNIZATION_FHIR_TYPE_NAME, searchParameterMap);
 		if (!bundleProvider.isEmpty()) {
 			for (IBaseResource resource : bundleProvider.getAllResources()) {
-				vaccinationMasterList.add((VaccinationMaster) mappingService.localObjectMaster((IAnyResource) resource));
+				VaccinationMaster master = (VaccinationMaster) mappingService.localObjectMaster((IAnyResource) resource);
+				if (master != null) {
+					vaccinationMasterList.add(master);
+				}
 			}
 		}
 		return vaccinationMasterList;
+	}
+
+	/**
+	 * Search source (non-golden) Immunization records and map them as
+	 * VaccinationMaster so they can be returned when MDM has not created a
+	 * golden immunization yet.
+	 */
+	public List<VaccinationMaster> searchVaccinationMasterSourceList(SearchParameterMap searchParameterMap) {
+		List<VaccinationMaster> vaccinationMasterList = new ArrayList<>();
+		IBundleProvider bundleProvider = searchRegularRecord(ImmunizationMapper.IMMUNIZATION_FHIR_TYPE_NAME, searchParameterMap);
+		if (!bundleProvider.isEmpty()) {
+			for (IBaseResource resource : bundleProvider.getAllResources()) {
+				VaccinationReported reported = (VaccinationReported) mappingService.localObjectReported((IAnyResource) resource);
+				if (reported != null) {
+					vaccinationMasterList.add(VaccinationMatchSelector.asMaster(reported));
+				}
+			}
+		}
+		return vaccinationMasterList;
+	}
+
+	/**
+	 * Prefer golden immunizations, then include source immunizations that
+	 * are not already represented by a golden for the same shot.
+	 */
+	public List<VaccinationMaster> searchVaccinationMasterPreferGolden(SearchParameterMap searchParameterMap) {
+		return VaccinationMatchSelector.mergePreferGolden(
+			searchVaccinationMasterGoldenList(searchParameterMap),
+			searchVaccinationMasterSourceList(searchParameterMap));
 	}
 
 	public List<VaccinationReported> searchVaccinationReportedList(SearchParameterMap searchParameterMap) {

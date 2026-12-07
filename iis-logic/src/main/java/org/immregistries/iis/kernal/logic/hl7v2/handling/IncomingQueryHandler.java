@@ -287,7 +287,7 @@ public class IncomingQueryHandler {
 					hl7MessageWriter.printQueryNK1(patientMaster, sb, codeMap);
 				}
 
-				List<VaccinationMaster> vaccinationMasterList = fhirSearchRequester.searchVaccinationMasterGoldenList(
+				List<VaccinationMaster> vaccinationMasterList = fhirSearchRequester.searchVaccinationMasterPreferGolden(
 					new SearchParameterMap("patient", new ReferenceParam().setMdmExpand(true).setValue("Patient/" + patientMaster.getPatientId())));
 				vaccinationMasterList.sort(Comparator.comparing(VaccinationMaster::getAdministeredDate));
 

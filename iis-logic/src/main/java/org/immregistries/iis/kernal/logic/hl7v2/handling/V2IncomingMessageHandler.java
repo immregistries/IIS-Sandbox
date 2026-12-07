@@ -457,6 +457,8 @@ public class V2IncomingMessageHandler extends IncomingMessageHandler<HL7Reader, 
 		List<VaccinationReported> vaccinationReportedList = new ArrayList<>(4);
 		while (reader.advanceToSegment(ORC)) {
 			orcCount++;
+			int rxaCountForError = rxaCount;
+			try {
 			VaccinationReported vaccinationReported = null;
 			String vaccineCode = "";
 			Date administrationDate = null;
@@ -628,13 +630,23 @@ public class V2IncomingMessageHandler extends IncomingMessageHandler<HL7Reader, 
 				}
 			}
 
-			IIncomingMessageHandler.verifyNoErrors(iisReportableList);
 			immunizationValidator.processAndValidateVaccinationReported(vaccinationReported, iisReportableList, processingFlavorSet, fundingSourceObxCount, fundingEligibilityObxCount, rxaCount, vaccineCptCode);
 			vaccinationReported = fhirSaveRequester.saveVaccinationReported(vaccinationReported);
 			vaccinationReportedList.add(vaccinationReported);
 			reader.gotoSegmentPosition(segmentPosition);
 			obxCount = readAndCreateObservations(reader, iisReportableList, processingFlavorSet, patientReported, strictDate, obxCount, vaccinationReported, vaccinationReported.getMasterRecord());
 
+			} catch (ProcessingException e) {
+				IisReportable exceptionReportable = iisReportableUtilService.fromProcessingException(e);
+				if (!iisReportableList.contains(exceptionReportable)) {
+					iisReportableList.add(exceptionReportable);
+				}
+			} catch (Exception e) {
+				int rxaLocation = rxaCount > rxaCountForError ? rxaCount : rxaCountForError + 1;
+				ProcessingException pe = new ProcessingException(
+					"Unable to store vaccination: " + e.getMessage(), RXA, rxaLocation, 0);
+				iisReportableList.add(iisReportableUtilService.fromProcessingException(pe));
+			}
 		}
 		if (processingFlavorSet.contains(ProcessingFlavor.CRANBERRY) && vaccinationCount == 0) {
 			throw new ProcessingException("Patient vaccination history cannot be accepted without at least one administered or historical vaccination specified", "", 0, 0);

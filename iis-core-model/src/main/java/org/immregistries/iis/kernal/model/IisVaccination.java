@@ -369,7 +369,7 @@ public class IisVaccination extends IisMappedToFhirResource implements Serializa
 			return new BusinessIdentifier();
 		}
 		identifier = this.businessIdentifiers.stream()
-			.filter(businessIdentifier -> BusinessIdentifier.PLACER_TYPE_VALUE.equals(businessIdentifier.getType()))
+			.filter(businessIdentifier -> BusinessIdentifier.FILLER_TYPE_VALUE.equals(businessIdentifier.getType()))
 			.findFirst()
 			.orElse(null);
 		if (identifier == null) {

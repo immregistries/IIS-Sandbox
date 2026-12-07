@@ -96,16 +96,34 @@ public class FhirSaveRequesterR4 extends
 	}
 
 	public VaccinationReported saveVaccinationReported(VaccinationReported vaccinationReported) {
+		VaccinationSavePlan plan = VaccinationSavePlan.forReported(vaccinationReported);
 		Immunization immunization = (Immunization) mappingService.fhirResource(vaccinationReported);
-		// TODO change conditional create to update ?
-		MethodOutcome outcome = save(false, immunization
-		// , Immunization.IDENTIFIER.exactly()
-		// .identifier(vaccinationReported.getExternalLink())
-		);
+		if (plan.shouldClearId()) {
+			immunization.setId((String) null);
+		}
+		List<ICriterion> criteria = new ArrayList<>();
+		if (plan.hasIdentifierCriteria()) {
+			if (StringUtils.isNotBlank(plan.getFillerSystem())) {
+				criteria.add(Immunization.IDENTIFIER.exactly().systemAndIdentifier(
+						plan.getFillerSystem(), plan.getFillerValue()));
+			} else {
+				criteria.add(Immunization.IDENTIFIER.exactly().identifier(plan.getFillerValue()));
+			}
+			if (StringUtils.isNotBlank(plan.getCvxCode())) {
+				criteria.add(Immunization.VACCINE_CODE.exactly().systemAndCode(
+						ImmunizationMapper.CVX_SYSTEM, plan.getCvxCode()));
+			}
+			if (plan.getAdministeredDate() != null) {
+				criteria.add(Immunization.DATE.exactly().day(plan.getAdministeredDate()));
+			}
+		}
+		MethodOutcome outcome = save(plan.isCreateOnly(), immunization, criteria.toArray(new ICriterion[0]));
 		if (outcome.getCreated() != null && outcome.getCreated()) {
 			vaccinationReported.setVaccinationId(outcome.getId().getIdPart());
-		} else if (!outcome.getResource().isEmpty()) {
+		} else if (outcome.getResource() != null && !outcome.getResource().isEmpty()) {
 			vaccinationReported.setVaccinationId(outcome.getResource().getIdElement().getIdPart());
+		} else if (outcome.getId() != null) {
+			vaccinationReported.setVaccinationId(outcome.getId().getIdPart());
 		}
 		return vaccinationReported;
 	}
