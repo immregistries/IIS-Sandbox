@@ -15,6 +15,7 @@ import org.immregistries.smm.cdc.Fault;
 import org.immregistries.smm.cdc.SubmitSingleMessage;
 import org.immregistries.smm.cdc.UnknownFault;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestAttribute;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -22,6 +23,8 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.io.IOException;
 import java.io.PrintWriter;
+
+import static org.immregistries.iis.kernal.controllers.servlet.TenantController.TENANT_NAME;
 
 @RestController
 @RequestMapping({ IisRestPath.BasePath.REST_PATH + "/soap", IisRestPath.REST_TENANT_PATH + "/soap",
@@ -37,14 +40,20 @@ public class SoapRestController {
 
 	@PostMapping
 	protected void doPost(HttpServletRequest req, HttpServletResponse resp,
-								 @RequestAttribute(value = IisRequestAttribute.TENANT_REQUEST_ATTRIBUTE, required = false) Tenant tenant)
+								 @RequestAttribute(value = IisRequestAttribute.TENANT_REQUEST_ATTRIBUTE, required = false) Tenant tenant,
+								 @PathVariable(name = TENANT_NAME, required = false) String tenantNameFromPath)
 			throws ServletException, IOException {
 
 		String tenantName;
-		if (tenant == null) {
-			tenantName = null;
-		} else {
+		if (tenant != null) {
 			tenantName = tenant.getOrganizationName();
+		} else {
+			/*
+			 * No resolved tenant (for example the caller is not logged in with a session). Keep the
+			 * tenant named in the URL so that authorize() checks the SOAP credentials against it,
+			 * instead of falling back to the facility id in the SOAP body.
+			 */
+			tenantName = tenantNameFromPath;
 		}
 		String path = req.getPathInfo();
 		final String processorName = path == null ? "" : (path.startsWith("/") ? path.substring(1) : path);

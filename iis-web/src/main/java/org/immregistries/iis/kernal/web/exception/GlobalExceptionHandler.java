@@ -12,10 +12,12 @@
 
 package org.immregistries.iis.kernal.web.exception;
 
+import org.immregistries.iis.kernal.IisRequestAttribute;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.ServletRequestBindingException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.WebRequest;
@@ -34,6 +36,35 @@ import java.util.UUID;
 public class GlobalExceptionHandler {
 
     private static final Logger logger = LoggerFactory.getLogger(GlobalExceptionHandler.class);
+
+    /**
+     * Message fragment Spring MVC uses when a required {@code @RequestAttribute} is absent,
+     * e.g. "Missing request attribute 'reqTenant' of type Tenant".
+     */
+    private static final String MISSING_TENANT_ATTRIBUTE =
+            "request attribute '" + IisRequestAttribute.TENANT_REQUEST_ATTRIBUTE + "'";
+
+    /**
+     * A REST endpoint that requires the request tenant was reached without one: the caller is
+     * not logged in, or is logged in but does not own the tenant in the URL. Answer 401 instead
+     * of letting the catch-all below turn it into a 500. Endpoints that authenticate later in
+     * the request (SOAP credentials, Smart Health Link passcodes) declare the tenant attribute
+     * as optional and never raise this exception.
+     */
+    @ExceptionHandler(ServletRequestBindingException.class)
+    public ResponseEntity<ErrorResponse> handleBindingException(ServletRequestBindingException ex, WebRequest request) {
+        if (ex.getMessage() != null && ex.getMessage().contains(MISSING_TENANT_ATTRIBUTE)) {
+            String traceId = UUID.randomUUID().toString();
+            ErrorResponse body = new ErrorResponse(
+                    HttpStatus.UNAUTHORIZED.value(),
+                    "Authentication required for this tenant",
+                    ex.getClass().getSimpleName(),
+                    Instant.now().toString(),
+                    traceId);
+            return new ResponseEntity<>(body, HttpStatus.UNAUTHORIZED);
+        }
+        return handleException(ex, request);
+    }
 
     /**
      * Catch‑all handler for any {@link Exception} thrown from a REST endpoint.
