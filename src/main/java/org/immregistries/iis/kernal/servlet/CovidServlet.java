@@ -2,6 +2,7 @@ package org.immregistries.iis.kernal.servlet;
 
 import java.io.IOException;
 import java.io.PrintWriter;
+import java.io.StringWriter;
 import java.text.ParseException;
 import java.text.SimpleDateFormat;
 import java.util.Calendar;
@@ -105,7 +106,7 @@ public class CovidServlet extends HttpServlet {
 
       if (messageError != null) {
         out.println("  <div class=\"w3-panel w3-red\">");
-        out.println("    <p>" + messageError + "</p>");
+        out.println("    <p>" + Html.escape(messageError) + "</p>");
         out.println("  </div>");
       }
       out.println("    <div class=\"w3-container w3-card-4\">");
@@ -113,14 +114,14 @@ public class CovidServlet extends HttpServlet {
       out.println("    <form method=\"POST\" action=\"covid\" class=\"w3-container w3-card-4\">");
       out.println("          <label>Start Date</label>");
       out.println("          <input class=\"w3-input\" type=\"text\" name=\"" + PARAM_DATE_START
-          + "\" value=\"" + dateStartString + "\"/>");
+          + "\" value=\"" + Html.escape(dateStartString) + "\"/>");
       out.println("          <label>End Date</label>");
       out.println("          <input class=\"w3-input\" type=\"text\" name=\"" + PARAM_DATE_END
-          + "\" value=\"" + dateEndString + "\"/>");
+          + "\" value=\"" + Html.escape(dateEndString) + "\"/>");
       out.println("          <label>End Date</label>");
       out.println("          <label>CVX Codes to Include</label>");
       out.println("          <input class=\"w3-input\" type=\"text\" name=\"" + PARAM_CVX_CODES
-          + "\" value=\"" + cvxCodes + "\"/>");
+          + "\" value=\"" + Html.escape(cvxCodes) + "\"/>");
       out.println("          <label>Include PHI</label>");
       out.println("          <input class=\"w3-input\" type=\"checkbox\" name=\""
           + PARAM_INCLUDE_PHI + "\" value=\"Y\"" + (includePhi ? " checked" : "") + "/>");
@@ -141,8 +142,6 @@ public class CovidServlet extends HttpServlet {
             }
           }
           List<VaccinationReported> vaccinationReportedList;
-          out.print(
-              "<textarea cols=\"80\" rows=\"30\" style=\"white-space: nowrap;  overflow: auto;\">");
           {
             Query query = dataSession.createQuery(
                 "from VaccinationReported where reportedDate >= :dateStart and reportedDate <= :dateEnd "
@@ -153,7 +152,9 @@ public class CovidServlet extends HttpServlet {
             vaccinationReportedList = query.list();
           }
 
-          printHeaderLine(out);
+          StringWriter exportBuf = new StringWriter();
+          PrintWriter exportOut = new PrintWriter(exportBuf);
+          printHeaderLine(exportOut);
           for (VaccinationReported vaccinationReported : vaccinationReportedList) {
             if (cvxCodeSet.contains(vaccinationReported.getVaccineCvxCode())) {
               if (vaccinationReported.getCompletionStatus().equals("NA")) {
@@ -161,10 +162,11 @@ public class CovidServlet extends HttpServlet {
                 continue;
               }
               int doseNumber = getDoseNumber(dataSession, vaccinationReported);
-              printLine(out, vaccinationReported, includePhi, doseNumber);
+              printLine(exportOut, vaccinationReported, includePhi, doseNumber);
             }
           }
-          out.println("</textarea>");
+          exportOut.flush();
+          writeExportTextarea(out, exportBuf.toString());
         }
       }
       out.println("    </div>");
@@ -488,6 +490,14 @@ public class CovidServlet extends HttpServlet {
       out.print(i);
     }
     out.print("\t");
+  }
+
+
+  static void writeExportTextarea(PrintWriter out, String exportText) {
+    out.print(
+        "<textarea cols=\"80\" rows=\"30\" style=\"white-space: nowrap;  overflow: auto;\">");
+    out.print(Html.escape(exportText));
+    out.println("</textarea>");
   }
 
 }
