@@ -67,12 +67,10 @@ public class RestTenantUrlFilter extends OncePerRequestFilter {
 				requestTenantUtil.setTenantForRequest(tenant, request);
 			} catch (Exception e) {
 				/*
-				 * For Smart health links manifest retrieval, authentication is dealt with later with passcode parameter
-				 *
+				 * For Smart health links manifest retrieval, authentication is dealt with later with passcode parameter.
+				 * The request is continued once, by the call after this if/else.
 				 */
-				if (antPathMatcher.match(patientManifestPattern, path) || antPathMatcher.match(storedManifestPattern, path)) {
-					filterChain.doFilter(request, response);
-				} else {
+				if (!antPathMatcher.match(patientManifestPattern, path) && !antPathMatcher.match(storedManifestPattern, path)) {
 					logger.warn("Could not authenticate tenant for logging: {}", e.getMessage());
 				}
 			}

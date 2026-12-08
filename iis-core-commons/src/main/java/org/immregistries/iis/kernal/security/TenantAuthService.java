@@ -46,6 +46,9 @@ public class TenantAuthService {
 			.orElseThrow(() -> new RuntimeException("Invalid tenant id"));
 
 		UserAccess tenantUserAccess = tenant.getUserAccess();
+		if (tenantUserAccess == null) {
+			throw new AuthenticationException("Invalid tenant id");
+		}
 		String username = tenantUserAccess.getAccessName();
 
 		UserAccess userAccess = userAccessUtil.authenticateUserAccessUsernamePassword(username, password);
@@ -57,6 +60,9 @@ public class TenantAuthService {
 			.orElseThrow(() -> new RuntimeException("Invalid tenant name"));
 
 		UserAccess tenantUserAccess = tenant.getUserAccess();
+		if (tenantUserAccess == null) {
+			throw new AuthenticationException("Invalid tenant name");
+		}
 		String username = tenantUserAccess.getAccessName();
 
 		UserAccess userAccess = userAccessUtil.authenticateUserAccessUsernamePassword(username, password);
@@ -84,6 +90,13 @@ public class TenantAuthService {
 		if (StringUtils.isBlank(facilityName)) {
 			throw new AuthenticationException();
 		}
+		/*
+		 * No authenticated user: never create a tenant on their behalf. Without this
+		 * check an anonymous request for an unknown tenant name inserted an ownerless TENANT row.
+		 */
+		if (userAccess == null) {
+			return null;
+		}
 		facilityName = URLEncoder.encode(facilityName, StandardCharsets.UTF_8);
 		if (facilityName.startsWith(UserAccessUtil.GITHUB_PREFIX)) { // TODO rethink
 			if (!userAccess.getAccessName().startsWith(UserAccessUtil.GITHUB_PREFIX)) {
@@ -101,13 +114,11 @@ public class TenantAuthService {
 			if (partitionCreationService != null) {
 				partitionCreationService.getOrCreatePartitionId(tenant.getOrganizationName());
 			}
-		} else {
+		} else if (isOwnedBy(optional.get(), userAccess)) {
 			/*
 			 * Important step verifying authorisation
 			 */
-			if (optional.get().getUserAccess().getUserAccessId() == userAccess.getUserAccessId()) {
-				tenant = optional.get();
-			}
+			tenant = optional.get();
 		}
 		return tenant;
 	}
@@ -116,10 +127,21 @@ public class TenantAuthService {
 	public Tenant authenticateTenant(UserAccess userAccess, int tenantId) {
 		Tenant tenant = null;
 		Optional<Tenant> optional = tenantRepository.findById(tenantId);
-		if (optional.get().getUserAccess().getUserAccessId() == userAccess.getUserAccessId()) {
+		if (optional.isPresent() && isOwnedBy(optional.get(), userAccess)) {
 			tenant = optional.get();
 		}
 		return tenant;
+	}
+
+	/**
+	 * True when the tenant belongs to the given user. A tenant row with no owner (for example
+	 * one left behind by an earlier anonymous request) belongs to nobody, and a missing user
+	 * owns nothing, so both give false instead of a NullPointerException.
+	 */
+	private static boolean isOwnedBy(Tenant tenant, UserAccess userAccess) {
+		UserAccess owner = tenant.getUserAccess();
+		return owner != null && userAccess != null
+				&& owner.getUserAccessId() == userAccess.getUserAccessId();
 	}
 
 	private Tenant registerTenant(String facilityName, UserAccess userAccess) {
