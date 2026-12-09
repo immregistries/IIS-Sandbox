@@ -8,6 +8,7 @@ import org.jetbrains.annotations.NotNull;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.UUID;
 
@@ -31,8 +32,15 @@ public class ShLinkManifestStoreService {
 		return shlinkManifestRepository.findById(manifestId).orElse(null);
 	}
 
-	public @NotNull List<ShLinkManifest> getAllManifests() {
-		return shlinkManifestRepository.findAll();
+	/**
+	 * Stored manifests that belong to any of the given tenants. There is deliberately no
+	 * "all manifests" lookup: the listing endpoint must only show a caller their own.
+	 */
+	public @NotNull List<ShLinkManifest> getManifestsForTenants(Collection<Tenant> tenants) {
+		if (tenants == null || tenants.isEmpty()) {
+			return List.of();
+		}
+		return shlinkManifestRepository.findByTenantIn(tenants);
 	}
 
 	public @NotNull List<ShLinkManifest> getAllPatientManifests(Tenant tenant, String patientId) {
