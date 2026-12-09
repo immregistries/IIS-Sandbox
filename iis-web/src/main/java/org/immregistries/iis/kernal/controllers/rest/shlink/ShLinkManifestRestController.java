@@ -11,8 +11,11 @@ import org.immregistries.iis.kernal.logic.shlink.ShLinkManifestGenerator;
 import org.immregistries.iis.kernal.logic.shlink.ShLinkManifestStoreService;
 import org.immregistries.iis.kernal.persisted.entities.ShLinkManifest;
 import org.immregistries.iis.kernal.persisted.entities.Tenant;
+import org.immregistries.iis.kernal.persisted.entities.UserAccess;
+import org.immregistries.iis.kernal.persisted.repository.TenantRepository;
 import org.immregistries.iis.kernal.security.RequestTenantUtil;
 import org.immregistries.iis.kernal.security.TenantAuthService;
+import org.immregistries.iis.kernal.security.UserAccessUtil;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -34,6 +37,10 @@ public class ShLinkManifestRestController {
 	private TenantAuthService tenantAuthService;
 	@Autowired
 	private RequestTenantUtil requestTenantUtil;
+	@Autowired
+	private UserAccessUtil userAccessUtil;
+	@Autowired
+	private TenantRepository tenantRepository;
 
 	@GetMapping(IisRestPath.SH_LINKS_STORED_MANIFEST_FULL_PATH + IisPathVariable.PlaceHolder.MANIFEST_ID_PLACEHOLDER)
 	public ShLinkManifest getManifest(@PathVariable(IisPathVariable.Key.MANIFEST_ID) String manifestId,
@@ -81,9 +88,19 @@ public class ShLinkManifestRestController {
 		return shLinkManifest;
 	}
 
+	/**
+	 * Lists the stored manifests of the tenants owned by the signed-in user.
+	 * ServerSecurityConfig requires authentication for this path; the check here is a
+	 * second line of defence so the list is never built for an anonymous caller.
+	 */
 	@GetMapping(IisRestPath.SH_LINKS_STORED_MANIFEST_FULL_PATH)
 	public List<ShLinkManifest> getManifestAll() {
-		return shlinkManifestStoreService.getAllManifests();
+		UserAccess userAccess = userAccessUtil.getUserAccess();
+		if (userAccess == null || userAccess.getUserAccessId() == 0) {
+			return List.of();
+		}
+		List<Tenant> ownedTenants = tenantRepository.findByUserAccessId(userAccess.getUserAccessId());
+		return shlinkManifestStoreService.getManifestsForTenants(ownedTenants);
 	}
 
 	@GetMapping(IisRestPath.REST_PATIENT_PATH + IisRestPath.BasePath.STORED_MANIFEST_PATH)

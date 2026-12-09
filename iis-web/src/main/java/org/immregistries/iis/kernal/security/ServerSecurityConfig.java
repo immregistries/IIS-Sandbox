@@ -75,6 +75,15 @@ public class ServerSecurityConfig {
 			.hasRole(UserRole.ADMIN.name())
 			.requestMatchers(IisRestPath.REST_USER_PATH + "/**")
 			.authenticated()
+			/*
+			 * Listing every stored Smart Health Link manifest is not part of the SHL flow:
+			 * a viewer resolves one manifest through the URL inside its link. Require a
+			 * signed-in user for the collection itself. Must stay ahead of the blanket
+			 * REST_PATH permitAll below. Reading or resolving one manifest by its id
+			 * (/rest/stored-manifest/{manifestId}) is still open, as SHL viewers need.
+			 */
+			.requestMatchers(SH_LINKS_STORED_MANIFEST_FULL_PATH, SH_LINKS_STORED_MANIFEST_FULL_PATH + "/")
+			.authenticated()
 						// API AUTHORIZATION AND AUTHENTICATION SEPARATED
 					.requestMatchers(FHIR_SERVER_PATH_EXTENSION + "/**",
 						SoapDescriptionController.SOAP_BASE_PATH,
