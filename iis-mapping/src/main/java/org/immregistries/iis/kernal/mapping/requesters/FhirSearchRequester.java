@@ -255,8 +255,10 @@ public class FhirSearchRequester {
 		IBundleProvider bundleProvider = searchRegularRecord(PatientMapper.PATIENT_FHIR_TYPE_NAME, searchParameterMap);
 		if (!bundleProvider.isEmpty()) {
 			for (IBaseResource resource : bundleProvider.getAllResources()) {
+				// Cast to the version-neutral interface, as the sibling search methods do, so the
+				// same code works whether the server runs FHIR R4 or R5.
 				patientReportedList
-					.add((PatientReported) mappingService.localObjectReportedWithMaster((org.hl7.fhir.r4.model.Patient) resource));
+					.add((PatientReported) mappingService.localObjectReportedWithMaster((IAnyResource) resource));
 			}
 		}
 		return patientReportedList;
