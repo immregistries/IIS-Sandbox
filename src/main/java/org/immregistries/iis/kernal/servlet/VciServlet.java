@@ -20,7 +20,7 @@ import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
 import org.hibernate.Session;
 import org.hibernate.SessionFactory;
-import org.hibernate.cfg.AnnotationConfiguration;
+import org.immregistries.iis.kernal.repository.HibernateSessionFactoryBuilder;
 
 @SuppressWarnings("serial")
 public class VciServlet extends HttpServlet {
@@ -65,7 +65,7 @@ public class VciServlet extends HttpServlet {
 
   public static Session getDataSession() {
     if (factory == null) {
-      factory = new AnnotationConfiguration().configure().buildSessionFactory();
+      factory = HibernateSessionFactoryBuilder.buildSessionFactory();
     }
     return factory.openSession();
   }
