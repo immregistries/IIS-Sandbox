@@ -133,17 +133,22 @@ public abstract class CdsQueryService<ImmunizationRecommendation extends IAnyRes
 	}
 
 	/**
-	 * The engine connection for a tenant: ICE for the Ice flavor, StepIntoCDSi for the Step flavor, otherwise the
-	 * default connection (LoneStar). Ice wins when a tenant name carries both flavors.
+	 * The engine connection for a tenant. StepIntoCDSi is the default. LoneStar is used only when the tenant name
+	 * carries the LoneStar flavor, and ICE only when it carries the Ice flavor. Ice wins when a tenant name carries
+	 * both Ice and LoneStar. The Step flavor is not needed to reach Step; it is kept so existing Step tenant names
+	 * keep working, and it does not override an explicit LoneStar flavor.
+	 * <p>
+	 * When Step cannot be reached or returns an error, the result is {@code engineUnavailable} with the reason. It is
+	 * never replaced by a LoneStar answer or a sample forecast, so a caller can tell the forecast is missing.
 	 */
 	CdsConnectionProperties.CdsConnection selectConnection(Set<ProcessingFlavor> processingFlavorSet) {
 		if (processingFlavorSet.contains(ProcessingFlavor.ICE)) {
 			return cdsConnectionPropertiesService.getDefaultIceConnection();
 		}
-		if (processingFlavorSet.contains(ProcessingFlavor.STEP)) {
-			return cdsConnectionPropertiesService.getDefaultStepConnection();
+		if (processingFlavorSet.contains(ProcessingFlavor.LONESTAR)) {
+			return cdsConnectionPropertiesService.getDefaultConnection();
 		}
-		return cdsConnectionPropertiesService.getDefaultConnection();
+		return cdsConnectionPropertiesService.getDefaultStepConnection();
 	}
 
 	private static Event vaccinationEvent(String cvx) {

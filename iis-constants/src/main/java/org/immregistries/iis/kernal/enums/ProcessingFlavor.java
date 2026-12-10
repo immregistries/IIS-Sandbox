@@ -29,6 +29,7 @@ public enum ProcessingFlavor {
 	SOURSOP("Soursop", "The facility submitted in MSH-4 must match what is sent in the CDC SOAP WSDL request"),
 	ICE("Ice", "Forecast generated with open-cds ICE"),
 	STEP("Step", "Forecast generated with StepIntoCDSi"),
+	LONESTAR("LoneStar", "Forecast generated with LoneStar instead of the default StepIntoCDSi"),
 	PHI("PHI", "Trailing \"AIRA\" is removed from patient and mother maiden names 10% of the time on RSPs"),
 	CITRUS("Citrus", "Randomly omit first name, last name or date of birth on RSPs"),
 	CHERRY("Cherry", "Omit one vaccination admin date on RSPs"),

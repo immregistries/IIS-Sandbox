@@ -29,13 +29,19 @@ iis:
       jwtExpirationMs: 3600000
 
   cds:
-    #    Configuration on CDS Engines connections, currently does not support
+    #    Configuration of CDS engine connections.
+    #    Engine choice by tenant name:
+    #      - Ice flavor       -> default_ice_connection (ICE)
+    #      - LoneStar flavor  -> default_connection (LoneStar, kept only for tenants that ask for it)
+    #      - everyone else    -> default_step_connection (StepIntoCDSi, the default)
+    #    If the chosen engine cannot be reached, the forecast is reported as unavailable; there is no fallback
+    #    to another engine.
     #    Each value can be overridden with an environment variable, so a deployment picks
-    #    its engine without a code change. The default LoneStar URL is the engine used by
-    #    the IIS Sandbox on informatics.immregistries.org.
+    #    its engine connections without a code change.
+    # Used by tenants whose name carries the LoneStar flavor.
     default_connection: ${IIS_CDS_DEFAULT_CONNECTION:lonestar}
     default_ice_connection: ${IIS_CDS_DEFAULT_ICE_CONNECTION:ice}
-    # Used by tenants whose name carries the Step flavor.
+    # Used by every tenant without the Ice or LoneStar flavor (the default engine).
     default_step_connection: ${IIS_CDS_DEFAULT_STEP_CONNECTION:step}
     connections:
       - name: lonestar

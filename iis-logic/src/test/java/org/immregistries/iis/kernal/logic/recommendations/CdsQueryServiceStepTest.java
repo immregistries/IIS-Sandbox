@@ -3,6 +3,7 @@ package org.immregistries.iis.kernal.logic.recommendations;
 import com.sun.net.httpserver.HttpServer;
 import org.hl7.fhir.instance.model.api.IAnyResource;
 import org.hl7.fhir.instance.model.api.IBaseParameters;
+import org.immregistries.iis.kernal.enums.ProcessingFlavor;
 import org.immregistries.iis.kernal.model.IisPatient;
 import org.immregistries.iis.kernal.model.VaccinationMaster;
 import org.immregistries.iis.kernal.persisted.entities.Tenant;
@@ -34,8 +35,9 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * A tenant with the Step flavor gets its evaluation and forecast from StepIntoCDSi through the IIS's Step adapter,
- * while other tenants keep LoneStar. The engine is a local server that answers with a captured Step response.
+ * StepIntoCDSi, through the IIS's Step adapter, is the default forecast engine. A tenant gets LoneStar only when its
+ * name carries the LoneStar flavor, and ICE only when its name carries the Ice flavor. The engine is a local server
+ * that answers with a captured Step response.
  */
 class CdsQueryServiceStepTest {
 
@@ -186,10 +188,45 @@ class CdsQueryServiceStepTest {
 	}
 
 	@Test
-	void otherTenantsStillUseLoneStar() throws Exception {
-		service().forecast(patient(), adultHistory(), tenant("AART TEST"), date("20261210"));
+	void aTenantWithNoEngineFlavorUsesStep() throws Exception {
+		CdsForecastResult result = service().forecast(patient(), adultHistory(), tenant("AART TEST"), date("20261210"));
+
+		assertFalse(result.isEngineUnavailable(), result.getFailureReason());
+		assertEquals("/step/forecast", lastPath.get());
+	}
+
+	@Test
+	void aLoneStarTenantUsesLoneStar() throws Exception {
+		service().forecast(patient(), adultHistory(), tenant("AART LoneStar"), date("20261210"));
 
 		assertEquals("/lonestar/forecast", lastPath.get());
+	}
+
+	@Test
+	void theLoneStarFlavorIsAWholeWordInTheTenantName() {
+		assertTrue(ProcessingFlavor.getProcessingStyle("Clinic LoneStar").contains(ProcessingFlavor.LONESTAR));
+		assertTrue(ProcessingFlavor.getProcessingStyle("LoneStar Clinic").contains(ProcessingFlavor.LONESTAR));
+		assertTrue(ProcessingFlavor.getProcessingStyle("clinic_lonestar_test").contains(ProcessingFlavor.LONESTAR));
+		// Known limit of the shared flavor matching: a tenant named exactly the keyword, or joined with a hyphen,
+		// does not carry the flavor (the exact-name match is commented out in ProcessingFlavor).
+		assertFalse(ProcessingFlavor.getProcessingStyle("LoneStar").contains(ProcessingFlavor.LONESTAR));
+		assertFalse(ProcessingFlavor.getProcessingStyle("AART-LoneStar").contains(ProcessingFlavor.LONESTAR));
+	}
+
+	@Test
+	void theLoneStarFlavorWinsOverTheStepFlavor() throws Exception {
+		service().forecast(patient(), adultHistory(), tenant("AART Step LoneStar"), date("20261210"));
+
+		assertEquals("/lonestar/forecast", lastPath.get());
+	}
+
+	@Test
+	void iceWinsOverTheLoneStarFlavor() throws Exception {
+		CdsForecastResult result = service().forecast(patient(), adultHistory(), tenant("AART Ice LoneStar"), date("20261210"));
+
+		assertTrue(result.isEngineUnavailable());
+		assertEquals("no CDS engine URL configured", result.getFailureReason());
+		assertEquals(null, lastPath.get());
 	}
 
 	@Test
@@ -208,6 +245,18 @@ class CdsQueryServiceStepTest {
 
 		assertTrue(result.isEngineUnavailable());
 		assertTrue(result.getFailureReason().contains("HTTP 500"), result.getFailureReason());
+	}
+
+	@Test
+	void anUnreachableStepIsReportedAsUnavailableAndDoesNotFallBackToLoneStar() throws Exception {
+		server.stop(0);
+
+		CdsForecastResult result = service().forecast(patient(), adultHistory(), tenant("AART TEST"), date("20261210"));
+
+		assertTrue(result.isEngineUnavailable());
+		assertEquals(null, result.getForecastActualList());
+		assertTrue(result.getEngineUrl().endsWith("/step/forecast"), result.getEngineUrl());
+		assertTrue(result.unavailableNoticeText().contains("could not be reached"), result.unavailableNoticeText());
 	}
 
 	@Test
