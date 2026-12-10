@@ -11,8 +11,8 @@ import org.hl7.fhir.r4.model.Immunization;
 import org.hl7.fhir.r4.model.ImmunizationRecommendation;
 import org.hl7.fhir.r4.model.Parameters;
 import org.hl7.fhir.r4.model.Patient;
+import org.immregistries.iis.kernal.logic.recommendations.CdsForecastResult;
 import org.immregistries.iis.kernal.logic.recommendations.CdsQueryServiceR4;
-import org.immregistries.iis.kernal.logic.recommendations.IisRecommendationGenerator;
 import org.immregistries.iis.kernal.mapping.mappers.resources.ImmunizationMapper;
 import org.immregistries.iis.kernal.mapping.mappers.resources.PatientMapper;
 import org.immregistries.iis.kernal.model.IisPatient;
@@ -38,8 +38,6 @@ public class RecommendationForecastProviderR4 implements IRecommendationForecast
 	private PatientMapper<Patient> patientMapper;
 	@Autowired
 	private ImmunizationMapper<Immunization> immunizationMapper;
-	@Autowired
-	private IisRecommendationGenerator iisRecommendationGenerator;
 	@Autowired
 	private CdsQueryServiceR4 cdsQueryService;
 	@Autowired
@@ -75,8 +73,14 @@ public class RecommendationForecastProviderR4 implements IRecommendationForecast
 			out = cdsQueryService.queryCds(tenant, assessmentDate.getValue(), iisPatient, iisVaccinationList);
 			logger.info("out {}", out.getParameters(EVALUATION).size());
 		} catch (Exception e) {
-			ImmunizationRecommendation immunizationRecommendation = (ImmunizationRecommendation) iisRecommendationGenerator.generateFhirRecommendation(tenant, assessmentDate.getValue(), iisPatient);
+			// Never answer with a random sample forecast. Return an empty recommendation and say what went wrong.
+			logger.error("$immds-forecast failed", e);
+			out = new Parameters();
+			ImmunizationRecommendation immunizationRecommendation = new ImmunizationRecommendation();
+			immunizationRecommendation.setDate(assessmentDate.getValue());
 			out.addParameter().setName(RECOMMENDATION).setResource(immunizationRecommendation);
+			out.addParameter().setName(OUTCOME).setResource(CdsQueryServiceR4.unavailableOutcome(
+				CdsForecastResult.engineUnavailable(null, e.getClass().getSimpleName())));
 		}
 		return out;
 	}

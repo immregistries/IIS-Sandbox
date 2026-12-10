@@ -147,9 +147,10 @@ class CdsQueryServiceForecastTest {
 		return list;
 	}
 
+	/** A tenant that asks for LoneStar, so these tests exercise the LoneStar connector (StepIntoCDSi is the default). */
 	private static Tenant tenant() {
 		Tenant tenant = new Tenant();
-		tenant.setOrganizationName("AART TEST");
+		tenant.setOrganizationName("AART LoneStar");
 		return tenant;
 	}
 

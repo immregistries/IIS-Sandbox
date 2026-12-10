@@ -27,6 +27,8 @@ import java.util.Date;
 @Conditional(OnR4Condition.class)
 public class ImmunizationEvaluationMapperR4 extends ImmunizationEvaluationMapper<ImmunizationEvaluation> implements IR4ResourceMapper<IisEvaluation, ImmunizationEvaluation> {
 
+	static final String DOSE_STATUS_SYSTEM = "http://terminology.hl7.org/CodeSystem/immunization-evaluation-dose-status";
+
 	@Autowired
 	private ImmunizationMapper<Immunization> immunizationMapper;
 	@Autowired
@@ -68,12 +70,19 @@ public class ImmunizationEvaluationMapperR4 extends ImmunizationEvaluationMapper
 			for (EvaluationActual evaluationActual : testEvent.getEvaluationActualList()) {
 				immunizationEvaluation.setSeries(evaluationActual.getSeriesUsedCode());
 				String cvx = evaluationActual.getVaccineCvx();
-				if (StringUtils.isBlank(cvx)) {
+				if (StringUtils.isBlank(cvx) && evaluationActual.getVaccineGroup() != null) {
 					cvx = evaluationActual.getVaccineGroup().getVaccineCvx();
 				}
 				Code cvxCode = codeMap.getCodeForCodeset(CodesetType.VACCINATION_CVX_CODE, cvx);
 				immunizationEvaluation
-						.setTargetDisease(new CodeableConcept().addCoding(new Coding("cvx", cvx, cvxCode.getLabel())));
+						.setTargetDisease(new CodeableConcept().addCoding(new Coding("cvx", cvx, cvxCode == null ? null : cvxCode.getLabel())));
+				CodeableConcept doseStatus = doseStatus(evaluationActual.getDoseValid());
+				if (doseStatus != null) {
+					immunizationEvaluation.setDoseStatus(doseStatus);
+				}
+				if (StringUtils.isNotBlank(evaluationActual.getDoseNumber())) {
+					immunizationEvaluation.setDoseNumber(new StringType(evaluationActual.getDoseNumber()));
+				}
 			}
 			// immunizationEvaluation.setDoseStatusReason()
 			immunizationEvaluation.setDescription(testEvent.getLabelScreen());
@@ -81,5 +90,16 @@ public class ImmunizationEvaluationMapperR4 extends ImmunizationEvaluationMapper
 			return null;
 		}
 		return immunizationEvaluation;
+	}
+
+	/** FHIR dose status for an evaluation's Y/N dose validity, or null when the engine did not say. */
+	static CodeableConcept doseStatus(String doseValid) {
+		if ("Y".equalsIgnoreCase(doseValid)) {
+			return new CodeableConcept().addCoding(new Coding(DOSE_STATUS_SYSTEM, "valid", "Valid"));
+		}
+		if ("N".equalsIgnoreCase(doseValid)) {
+			return new CodeableConcept().addCoding(new Coding(DOSE_STATUS_SYSTEM, "notvalid", "Not valid"));
+		}
+		return null;
 	}
 }

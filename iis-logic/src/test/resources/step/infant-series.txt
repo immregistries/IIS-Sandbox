@@ -1,0 +1,33 @@
+Step Into Clinical Decision Support for Immunizations version 5.3.3
+
+VACCINATIONS RECOMMENDED 12/10/2026
+Forecasting Polio status due dose 2 due 10/01/2026 valid 08/29/2026 overdue 11/28/2026 finished 01/01/2200
+Forecasting HepB status due dose 2 due 07/01/2026 valid 06/29/2026 overdue 09/28/2026 finished 01/01/2200
+Forecasting COVID-19 status due dose 1 due 12/01/2026 valid 12/01/2026 
+Forecasting Pneumococcal status due dose 2 due 10/01/2026 valid 08/29/2026 overdue 11/28/2026 finished 05/31/2031
+Forecasting Hib status due dose 2 due 10/01/2026 valid 08/29/2026 overdue 11/28/2026 finished 05/31/2031
+Forecasting Rotavirus status due dose 2 due 10/01/2026 valid 08/29/2026 overdue 11/28/2026 finished 02/01/2027
+Forecasting Pertussis status due dose 2 due 10/01/2026 valid 08/29/2026 overdue 11/28/2026 finished 01/01/2200
+Forecasting RSV status due dose 1 due 10/01/2026 valid 10/01/2026 
+Forecasting Influenza status due dose 1 due 12/01/2026 valid 12/01/2026 
+
+VACCINATIONS RECOMMENDED AFTER 12/10/2026
+Forecasting Meningococcal B status due later dose 1 due 06/01/2042 valid 06/01/2042 
+Forecasting Zoster status due later dose 1 due 06/01/2076 valid 06/01/2076 
+Forecasting Meningococcal status due later dose 1 due 06/01/2037 valid 06/01/2037 overdue 06/28/2039 finished 05/31/2045
+Forecasting HepA status due later dose 1 due 06/01/2027 valid 06/01/2027 overdue 06/28/2028 finished 05/31/2045
+Forecasting HPV status due later dose 1 due 06/01/2037 valid 06/01/2035 overdue 06/28/2039 finished 05/31/2072
+Forecasting Varicella status due later dose 1 due 06/01/2027 valid 06/01/2027 overdue 10/28/2027 finished 01/01/2200
+Forecasting MMR status due later dose 1 due 06/01/2027 valid 06/01/2027 overdue 10/28/2027 finished 01/01/2200
+
+IMMUNIZATION EVALUATION
+Vaccination #3: IPV given 08/01/2026 is a valid Polio dose 1
+Vaccination #1: Hep B, adolescent or pediatric given 06/01/2026 is a valid HepB dose 1
+Vaccination #2: DTaP given 08/01/2026 is a valid Pertussis dose 1
+Vaccination #4: Pneumococcal conjugate PCV 13 given 08/01/2026 is a valid Pneumococcal dose 1
+Vaccination #5: Hib (PRP-OMP) given 08/01/2026 is a valid Hib dose 1
+Vaccination #6: rotavirus, pentavalent given 08/01/2026 is a valid Rotavirus dose 1
+Vaccination #2: DTaP given 08/01/2026 is a valid Diphtheria dose 1
+Vaccination #2: DTaP given 08/01/2026 is a valid Tetanus dose 1
+
+Forecast generated 12/10/2026 using knowledge base USA-CDC-CDSI v4.65.

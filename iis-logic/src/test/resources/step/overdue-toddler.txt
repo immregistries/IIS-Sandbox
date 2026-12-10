@@ -1,0 +1,28 @@
+Step Into Clinical Decision Support for Immunizations version 5.3.3
+
+VACCINATIONS RECOMMENDED 12/10/2026
+Forecasting Polio status due dose 1 due 05/01/2025 valid 04/12/2025 overdue 06/28/2025 finished 02/28/2043
+Forecasting HepA status due dose 1 due 03/01/2026 valid 03/01/2026 overdue 03/28/2027 finished 02/29/2044
+Forecasting HepB status due dose 2 due 04/01/2025 valid 03/29/2025 overdue 06/28/2025 finished 01/01/2200
+Forecasting COVID-19 status due dose 1 due 09/01/2025 valid 09/01/2025 
+Forecasting Pneumococcal status due dose 1 due 05/01/2025 valid 04/12/2025 overdue 06/28/2025 finished 02/28/2030
+Forecasting Varicella status due dose 1 due 03/01/2026 valid 03/01/2026 overdue 07/28/2026 finished 01/01/2200
+Forecasting Hib status due dose 1 due 05/01/2025 valid 04/12/2025 overdue 06/28/2025 finished 02/28/2030
+Forecasting Pertussis status due dose 1 due 05/01/2025 valid 04/12/2025 overdue 06/28/2025 finished 01/01/2200
+Forecasting MMR status due dose 1 due 03/01/2026 valid 03/01/2026 overdue 07/28/2026 finished 01/01/2200
+Forecasting Influenza status due dose 1 due 07/01/2026 valid 07/01/2026 
+
+VACCINATIONS RECOMMENDED AFTER 12/10/2026
+Forecasting Meningococcal B status due later dose 1 due 03/01/2041 valid 03/01/2041 
+Forecasting Zoster status due later dose 1 due 03/01/2075 valid 03/01/2075 
+Forecasting Meningococcal status due later dose 1 due 03/01/2036 valid 03/01/2036 overdue 03/28/2038 finished 02/29/2044
+Forecasting HPV status due later dose 1 due 03/01/2036 valid 03/01/2034 overdue 03/28/2038 finished 02/28/2071
+
+VACCINATIONS COMPLETE OR NOT RECOMMENDED 12/10/2026
+Forecasting Rotavirus status Aged Out
+Forecasting RSV status Aged Out
+
+IMMUNIZATION EVALUATION
+Vaccination #1: Hep B, adolescent or pediatric given 03/01/2025 is a valid HepB dose 1
+
+Forecast generated 12/10/2026 using knowledge base USA-CDC-CDSI v4.65.

@@ -10,8 +10,8 @@ import org.hl7.fhir.r5.model.Immunization;
 import org.hl7.fhir.r5.model.ImmunizationRecommendation;
 import org.hl7.fhir.r5.model.Parameters;
 import org.hl7.fhir.r5.model.Patient;
+import org.immregistries.iis.kernal.logic.recommendations.CdsForecastResult;
 import org.immregistries.iis.kernal.logic.recommendations.CdsQueryServiceR5;
-import org.immregistries.iis.kernal.logic.recommendations.IisRecommendationGenerator;
 import org.immregistries.iis.kernal.mapping.mappers.resources.r5.ImmunizationMapperR5;
 import org.immregistries.iis.kernal.mapping.mappers.resources.r5.PatientMapperR5;
 import org.immregistries.iis.kernal.model.IisPatient;
@@ -37,8 +37,6 @@ public class RecommendationForecastProviderR5 implements IRecommendationForecast
 	private PatientMapperR5 patientMapperR5;
 	@Autowired
 	private ImmunizationMapperR5 immunizationMapperR5;
-	@Autowired
-	private IisRecommendationGenerator iisRecommendationGenerator;
 	@Autowired
 	private CdsQueryServiceR5 cdsQueryService;
 	@Autowired
@@ -71,8 +69,14 @@ public class RecommendationForecastProviderR5 implements IRecommendationForecast
 		try {
 			out = cdsQueryService.queryCds(tenant, assessmentDate.getValue(), iisPatient, iisVaccinationList);
 		} catch (Exception e) {
-			ImmunizationRecommendation immunizationRecommendation = (ImmunizationRecommendation) iisRecommendationGenerator.generateFhirRecommendation(tenant, assessmentDate.getValue(), iisPatient);
+			// Never answer with a random sample forecast. Return an empty recommendation and say what went wrong.
+			logger.error("$immds-forecast failed", e);
+			out = new Parameters();
+			ImmunizationRecommendation immunizationRecommendation = new ImmunizationRecommendation();
+			immunizationRecommendation.setDate(assessmentDate.getValue());
 			out.addParameter().setName(RECOMMENDATION).setResource(immunizationRecommendation);
+			out.addParameter().setName(OUTCOME).setResource(CdsQueryServiceR5.unavailableOutcome(
+				CdsForecastResult.engineUnavailable(null, e.getClass().getSimpleName())));
 		}
 		return out;
 	}
