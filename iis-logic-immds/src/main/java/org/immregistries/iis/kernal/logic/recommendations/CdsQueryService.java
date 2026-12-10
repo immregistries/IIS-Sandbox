@@ -6,6 +6,7 @@ import org.immregistries.codebase.client.CodeMap;
 import org.immregistries.codebase.client.generated.Code;
 import org.immregistries.codebase.client.reference.CodesetType;
 import org.immregistries.iis.kernal.enums.ProcessingFlavor;
+import org.immregistries.iis.kernal.logic.recommendations.step.StepForecastConnector;
 import org.immregistries.iis.kernal.model.BusinessIdentifier;
 import org.immregistries.iis.kernal.model.IisPatient;
 import org.immregistries.iis.kernal.model.IisRecommendation;
@@ -67,6 +68,8 @@ public abstract class CdsQueryService<ImmunizationRecommendation extends IAnyRes
 		try {
 			TestCase testCase = new TestCase();
 			testCase.setEvalDate(date);
+			CdsConnectionProperties.CdsConnection cdsConnection = selectConnection(processingFlavorSet);
+			boolean stepAdapter = StepForecastConnector.ADAPTER.equalsIgnoreCase(cdsConnection.getAdapter());
 			if (patient != null) {
 				testCase.setPatientSex(patient.getSex());
 				testCase.setPatientDob(patient.getBirthDate());
@@ -86,22 +89,17 @@ public abstract class CdsQueryService<ImmunizationRecommendation extends IAnyRes
 				try {
 					cvx = Integer.parseInt(vaccination.getVaccineCvxCode());
 					TestEvent testEvent = new TestEvent(cvx, vaccination.getAdministeredDate());
+					if (testEvent.getEvent() == null && stepAdapter) {
+						// The connector library only knows the CVX codes in its own list; Step knows newer ones too.
+						testEvent.setEvent(vaccinationEvent(vaccination.getVaccineCvxCode()));
+					}
 					testEventList.add(testEvent);
 					vaccination.setTestEvent(testEvent);
 				} catch (NumberFormatException ignored) {
 				}
 			}
 			testCase.setTestEventList(testEventList);
-			/*
-			 * TODO introduce more flexibility with more flavors
-			 */
 			Software software = new Software();
-			CdsConnectionProperties.CdsConnection cdsConnection;
-			if (processingFlavorSet.contains(ProcessingFlavor.ICE)) {
-				cdsConnection = cdsConnectionPropertiesService.getDefaultIceConnection();
-			} else {
-				cdsConnection = cdsConnectionPropertiesService.getDefaultConnection();
-			}
 			engineUrl = cdsConnection.getUrl();
 			if (engineUrl == null || engineUrl.isBlank()) {
 				logger.error("No CDS engine URL is configured for connection {}", cdsConnection.getName());
@@ -110,7 +108,12 @@ public abstract class CdsQueryService<ImmunizationRecommendation extends IAnyRes
 			software.setServiceUrl(engineUrl);
 			software.setService(cdsConnection.getService());
 
-			ConnectorInterface connector = ConnectFactory.createConnecter(software, VaccineGroup.getForecastItemList());
+			ConnectorInterface connector;
+			if (stepAdapter) {
+				connector = new StepForecastConnector(engineUrl);
+			} else {
+				connector = ConnectFactory.createConnecter(software, VaccineGroup.getForecastItemList());
+			}
 			if (connector == null) {
 				logger.error("No CDS connector for service {} at {}", cdsConnection.getService(), engineUrl);
 				return CdsForecastResult.engineUnavailable(engineUrl, "unsupported CDS service " + cdsConnection.getService());
@@ -127,6 +130,28 @@ public abstract class CdsQueryService<ImmunizationRecommendation extends IAnyRes
 			return CdsForecastResult.engineUnavailable(engineUrl, rootCauseMessage(e));
 		}
 		return CdsForecastResult.success(forecastActualList, engineUrl);
+	}
+
+	/**
+	 * The engine connection for a tenant: ICE for the Ice flavor, StepIntoCDSi for the Step flavor, otherwise the
+	 * default connection (LoneStar). Ice wins when a tenant name carries both flavors.
+	 */
+	CdsConnectionProperties.CdsConnection selectConnection(Set<ProcessingFlavor> processingFlavorSet) {
+		if (processingFlavorSet.contains(ProcessingFlavor.ICE)) {
+			return cdsConnectionPropertiesService.getDefaultIceConnection();
+		}
+		if (processingFlavorSet.contains(ProcessingFlavor.STEP)) {
+			return cdsConnectionPropertiesService.getDefaultStepConnection();
+		}
+		return cdsConnectionPropertiesService.getDefaultConnection();
+	}
+
+	private static Event vaccinationEvent(String cvx) {
+		Event event = new Event();
+		event.setEventType(EventType.VACCINATION);
+		event.setVaccineCvx(cvx);
+		event.setLabel("CVX " + cvx);
+		return event;
 	}
 
 	private static String rootCauseMessage(Throwable t) {

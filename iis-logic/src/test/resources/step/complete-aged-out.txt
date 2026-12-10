@@ -1,0 +1,30 @@
+Step Into Clinical Decision Support for Immunizations version 5.3.3
+
+VACCINATIONS RECOMMENDED 12/10/2026
+Forecasting Polio status due dose 1 due 03/01/2018 valid 02/12/2018 overdue 04/28/2018 finished 12/31/2035
+Forecasting HepA status due dose 1 due 01/01/2019 valid 01/01/2019 overdue 01/28/2020 finished 12/31/2036
+Forecasting COVID-19 status due dose 1 due 08/27/2025 valid 08/27/2025 
+Forecasting Varicella status due dose 1 due 01/01/2019 valid 01/01/2019 overdue 05/28/2019 finished 01/01/2200
+Forecasting Pertussis status due dose 7 due 01/01/2025 valid 01/01/2025 overdue 01/01/2025 finished 01/01/2200
+Forecasting MMR status due dose 1 due 01/01/2019 valid 01/01/2019 overdue 05/28/2019 finished 01/01/2200
+Forecasting Influenza status due dose 1 due 07/01/2026 valid 07/01/2026 
+
+VACCINATIONS RECOMMENDED AFTER 12/10/2026
+Forecasting Meningococcal B status due later dose 1 due 01/01/2034 valid 01/01/2034 
+Forecasting Zoster status due later dose 1 due 01/01/2068 valid 01/01/2068 
+Forecasting Meningococcal status due later dose 1 due 01/01/2029 valid 01/01/2029 overdue 01/28/2031 finished 12/31/2036
+Forecasting HPV status due later dose 1 due 01/01/2029 valid 01/01/2027 overdue 01/28/2031 finished 12/31/2063
+
+VACCINATIONS COMPLETE OR NOT RECOMMENDED 12/10/2026
+Forecasting HepB status Complete
+Forecasting Pneumococcal status Aged Out
+Forecasting Hib status Aged Out
+Forecasting Rotavirus status Aged Out
+Forecasting RSV status Aged Out
+
+IMMUNIZATION EVALUATION
+Vaccination #1: Hep B, adolescent or pediatric given 01/01/2018 is a valid HepB dose 1
+Vaccination #2: Hep B, adolescent or pediatric given 03/01/2018 is a valid HepB dose 2
+Vaccination #3: Hep B, adolescent or pediatric given 08/01/2018 is a valid HepB dose 3
+
+Forecast generated 12/10/2026 using knowledge base USA-CDC-CDSI v4.65.

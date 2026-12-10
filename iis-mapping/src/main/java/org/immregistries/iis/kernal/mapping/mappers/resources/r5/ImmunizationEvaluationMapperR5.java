@@ -1,6 +1,8 @@
 package org.immregistries.iis.kernal.mapping.mappers.resources.r5;
 
 import ca.uhn.fhir.jpa.starter.annotations.OnR5Condition;
+import org.hl7.fhir.r5.model.CodeableConcept;
+import org.hl7.fhir.r5.model.Coding;
 import org.hl7.fhir.r5.model.ImmunizationEvaluation;
 import org.hl7.fhir.r5.model.Reference;
 import org.immregistries.iis.kernal.mapping.mappers.fields.r5.BusinessIdentifierMapperR5;
@@ -56,10 +58,29 @@ public class ImmunizationEvaluationMapperR5 extends ImmunizationEvaluationMapper
 
 			for (EvaluationActual evaluationActual : vaccinationMaster.getTestEvent().getEvaluationActualList()) {
 				immunizationEvaluation.setSeries(evaluationActual.getSeriesUsedCode());
+				CodeableConcept doseStatus = doseStatus(evaluationActual.getDoseValid());
+				if (doseStatus != null) {
+					immunizationEvaluation.setDoseStatus(doseStatus);
+				}
+				if (evaluationActual.getDoseNumber() != null && !evaluationActual.getDoseNumber().isBlank()) {
+					immunizationEvaluation.setDoseNumber(evaluationActual.getDoseNumber());
+				}
 			}
 		} else {
 			return null;
 		}
 		return immunizationEvaluation;
+	}
+
+	/** FHIR dose status for an evaluation's Y/N dose validity, or null when the engine did not say. */
+	static CodeableConcept doseStatus(String doseValid) {
+		String system = "http://terminology.hl7.org/CodeSystem/immunization-evaluation-dose-status";
+		if ("Y".equalsIgnoreCase(doseValid)) {
+			return new CodeableConcept().addCoding(new Coding(system, "valid", "Valid"));
+		}
+		if ("N".equalsIgnoreCase(doseValid)) {
+			return new CodeableConcept().addCoding(new Coding(system, "notvalid", "Not valid"));
+		}
+		return null;
 	}
 }

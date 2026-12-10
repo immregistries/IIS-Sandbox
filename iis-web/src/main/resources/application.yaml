@@ -35,6 +35,8 @@ iis:
     #    the IIS Sandbox on informatics.immregistries.org.
     default_connection: ${IIS_CDS_DEFAULT_CONNECTION:lonestar}
     default_ice_connection: ${IIS_CDS_DEFAULT_ICE_CONNECTION:ice}
+    # Used by tenants whose name carries the Step flavor.
+    default_step_connection: ${IIS_CDS_DEFAULT_STEP_CONNECTION:step}
     connections:
       - name: lonestar
         url: "${IIS_CDS_LONESTAR_URL:https://informatics.immregistries.org/lonestar/forecast}"
@@ -43,6 +45,10 @@ iis:
         # No default ICE URL: set IIS_CDS_ICE_URL where an ICE service is available.
         url: "${IIS_CDS_ICE_URL:}"
         service: "ice"
+      - name: step
+        # StepIntoCDSi plain-text forecast, read by the IIS's own Step adapter (not a connector library service).
+        url: "${IIS_CDS_STEP_URL:https://informatics.immregistries.org/step/forecast}"
+        adapter: "step"
       - name: localhost-lonestar
         url: "https://localhost:8089/lonestar/forecast"
         service: "LSVF"

@@ -32,4 +32,8 @@ public class CdsConnectionPropertiesService {
 	public CdsConnectionProperties.CdsConnection getDefaultIceConnection() {
 		return getConnectionByName(cdsConnectionProperties.getDefault_ice_connection());
 	}
+
+	public CdsConnectionProperties.CdsConnection getDefaultStepConnection() {
+		return getConnectionByName(cdsConnectionProperties.getDefault_step_connection());
+	}
 }
