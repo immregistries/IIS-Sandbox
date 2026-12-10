@@ -8,7 +8,7 @@ import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
 import org.hibernate.Session;
 import org.hibernate.SessionFactory;
-import org.hibernate.cfg.AnnotationConfiguration;
+import org.immregistries.iis.kernal.repository.HibernateSessionFactoryBuilder;
 import org.immregistries.iis.kernal.logic.IncomingEventHandler;
 import org.immregistries.iis.kernal.model.OrgAccess;
 
@@ -25,7 +25,7 @@ public class EventServlet extends PopServlet {
 
   public static Session getDataSession() {
     if (factory == null) {
-      factory = new AnnotationConfiguration().configure().buildSessionFactory();
+      factory = HibernateSessionFactoryBuilder.buildSessionFactory();
     }
     return factory.openSession();
   }

@@ -12,7 +12,7 @@ import org.hibernate.Query;
 import org.hibernate.Session;
 import org.hibernate.SessionFactory;
 import org.hibernate.Transaction;
-import org.hibernate.cfg.AnnotationConfiguration;
+import org.immregistries.iis.kernal.repository.HibernateSessionFactoryBuilder;
 import org.immregistries.iis.kernal.model.OrgAccess;
 import org.immregistries.iis.kernal.model.OrgMaster;
 import org.immregistries.smm.tester.manager.query.QueryConverter;
@@ -31,7 +31,7 @@ public class QueryConverterServlet extends HttpServlet {
 
   public static Session getDataSession() {
     if (factory == null) {
-      factory = new AnnotationConfiguration().configure().buildSessionFactory();
+      factory = HibernateSessionFactoryBuilder.buildSessionFactory();
     }
     return factory.openSession();
   }

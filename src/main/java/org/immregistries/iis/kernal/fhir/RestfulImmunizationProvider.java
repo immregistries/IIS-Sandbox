@@ -6,7 +6,7 @@ import ca.uhn.fhir.rest.api.server.RequestDetails;
 import org.hibernate.Query;
 import org.hibernate.Session;
 import org.hibernate.SessionFactory;
-import org.hibernate.cfg.AnnotationConfiguration;
+import org.immregistries.iis.kernal.repository.HibernateSessionFactoryBuilder;
 import org.hl7.fhir.r4.model.IdType;
 import org.hl7.fhir.r4.model.Immunization;
 import org.immregistries.iis.kernal.logic.*;
@@ -46,7 +46,7 @@ public class RestfulImmunizationProvider implements IResourceProvider {
 
   public static Session getDataSession() {
     if (factory == null) {
-      factory = new AnnotationConfiguration().configure().buildSessionFactory();
+      factory = HibernateSessionFactoryBuilder.buildSessionFactory();
     }
     return factory.openSession();
   }

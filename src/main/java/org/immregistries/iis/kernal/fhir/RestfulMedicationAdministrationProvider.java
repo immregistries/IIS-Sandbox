@@ -4,7 +4,7 @@ import java.util.List;
 import org.hibernate.Query;
 import org.hibernate.Session;
 import org.hibernate.SessionFactory;
-import org.hibernate.cfg.AnnotationConfiguration;
+import org.immregistries.iis.kernal.repository.HibernateSessionFactoryBuilder;
 import org.hl7.fhir.r4.model.DateTimeType;
 import org.hl7.fhir.r4.model.Extension;
 import org.hl7.fhir.r4.model.IdType;
@@ -39,7 +39,7 @@ public class RestfulMedicationAdministrationProvider implements IResourceProvide
 
   public static Session getDataSession() {
     if (factory == null) {
-      factory = new AnnotationConfiguration().configure().buildSessionFactory();
+      factory = HibernateSessionFactoryBuilder.buildSessionFactory();
     }
     return factory.openSession();
   }
