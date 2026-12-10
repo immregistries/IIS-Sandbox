@@ -11,6 +11,7 @@ import org.immregistries.iis.kernal.mapping.mappers.resources.r5.ImmunizationRec
 import org.immregistries.iis.kernal.mapping.requesters.FhirSearchRequester;
 import org.immregistries.iis.kernal.model.*;
 import org.immregistries.iis.kernal.persisted.entities.Tenant;
+import org.hl7.fhir.r5.model.OperationOutcome;
 import org.immregistries.vfa.connect.model.ForecastActual;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Conditional;
@@ -20,6 +21,7 @@ import java.util.Date;
 import java.util.List;
 
 import static org.immregistries.iis.kernal.FhirConstants.EVALUATION;
+import static org.immregistries.iis.kernal.FhirConstants.OUTCOME;
 import static org.immregistries.iis.kernal.FhirConstants.RECOMMENDATION;
 
 @Service
@@ -45,14 +47,20 @@ public class CdsQueryServiceR5 extends CdsQueryService<ImmunizationRecommendatio
 
 	public Parameters queryCds(Tenant tenant, Date date, IisPatient iisPatient,
 																	 List<? extends IisVaccination> iisVaccinationList) {
-		List<ForecastActual> forecastActualList = doForecast(iisPatient,
-			iisVaccinationList, tenant, date);
+		CdsForecastResult cdsForecastResult = forecast(iisPatient, iisVaccinationList, tenant, date);
+		boolean engineUnavailable = cdsForecastResult.isEngineUnavailable();
+		// An unavailable engine gives an empty recommendation (never a sample), plus an OperationOutcome saying why.
+		List<ForecastActual> forecastActualList = engineUnavailable ? List.of() : cdsForecastResult.getForecastActualList();
 		IisRecommendation iisRecommendation = lonestarIisRecommendation(tenant, date, iisPatient, forecastActualList);
 
 		ImmunizationRecommendation immunizationRecommendation = immunizationRecommendationMapperR5.fhirObject(iisRecommendation);
 
 		Parameters parameters = new Parameters();
 		parameters.addParameter().setResource(immunizationRecommendation).setName(RECOMMENDATION);
+		if (engineUnavailable) {
+			parameters.addParameter().setName(OUTCOME).setResource(unavailableOutcome(cdsForecastResult));
+			return parameters;
+		}
 		for (IisVaccination iisVaccination : iisVaccinationList) {
 			IisEvaluation iisEvaluation = new IisEvaluation(iisVaccination, date);
 			ImmunizationEvaluation immunizationEvaluation = immunizationEvaluationMapperR5.fhirObject(iisEvaluation);
@@ -64,4 +72,17 @@ public class CdsQueryServiceR5 extends CdsQueryService<ImmunizationRecommendatio
 	}
 
 
+
+	/**
+	 * Informational OperationOutcome for a $immds-forecast response when the CDS engine could not be reached or
+	 * returned an error. The response still carries an (empty) recommendation, so callers get a normal Parameters.
+	 */
+	public static OperationOutcome unavailableOutcome(CdsForecastResult cdsForecastResult) {
+		OperationOutcome outcome = new OperationOutcome();
+		outcome.addIssue()
+			.setSeverity(OperationOutcome.IssueSeverity.INFORMATION)
+			.setCode(OperationOutcome.IssueType.INFORMATIONAL)
+			.setDiagnostics(cdsForecastResult.unavailableNoticeText());
+		return outcome;
+	}
 }

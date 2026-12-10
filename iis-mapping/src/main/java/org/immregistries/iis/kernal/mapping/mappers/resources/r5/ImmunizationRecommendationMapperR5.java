@@ -49,6 +49,11 @@ public class ImmunizationRecommendationMapperR5 extends RecommendationMapper<Imm
 
 	public ImmunizationRecommendation fhirObject(IisRecommendation iisRecommendation) {
 		ImmunizationRecommendation immunizationRecommendation = toFhir(iisRecommendation.getForecastActualList(), iisRecommendation.getDate());
+		if (immunizationRecommendation == null) {
+			// No forecast list (for example the engine was unavailable): an empty recommendation, not a null one.
+			immunizationRecommendation = new ImmunizationRecommendation();
+			immunizationRecommendation.setDate(iisRecommendation.getDate());
+		}
 		IisPatient iisPatient = iisRecommendation.getIisPatient();
 		if (iisPatient != null) {
 			immunizationRecommendation.setPatient(new Reference().setReference("Patient/" + iisPatient.getPatientId())

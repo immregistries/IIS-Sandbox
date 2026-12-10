@@ -10,6 +10,7 @@ public interface IRecommendationForecastProvider<Parameters extends IBaseParamet
 	String PATIENT = "patient";
 	String RECOMMENDATION = "recommendation";
 	String EVALUATION = "evaluation";
+	String OUTCOME = "outcome";
 
 	String IMMUNIZATION = "immunization";
 	String IMM_DSFORECAST_CANONICAL_URL = "http://hl7.org/fhir/us/immds/OperationDefinition/ImmDSForecastOperation";
