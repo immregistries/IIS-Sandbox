@@ -44,10 +44,13 @@ import org.immregistries.vfa.connect.ConnectFactory;
 import org.immregistries.vfa.connect.ConnectorInterface;
 import org.immregistries.vfa.connect.model.Admin;
 import org.immregistries.vfa.connect.model.EvaluationActual;
+import org.immregistries.vfa.connect.model.Event;
+import org.immregistries.vfa.connect.model.EventType;
 import org.immregistries.vfa.connect.model.ForecastActual;
 import org.immregistries.vfa.connect.model.Service;
 import org.immregistries.vfa.connect.model.Software;
 import org.immregistries.vfa.connect.model.SoftwareResult;
+import org.immregistries.vfa.connect.model.SoftwareResultStatus;
 import org.immregistries.vfa.connect.model.TestCase;
 import org.immregistries.vfa.connect.model.TestEvent;
 import org.immregistries.vfa.connect.model.VaccineGroup;
@@ -1315,6 +1318,39 @@ public class IncomingMessageHandler {
       }
       createMSH(messageType, profileId, reader, sb, processingFlavorSet);
     }
+    // The immunization history and the forecast are read before MSA/ERR are written, so that a forecast
+    // engine that fails can be reported in an ERR segment instead of the response silently having no
+    // evaluation or forecast.
+    List<VaccinationMaster> vaccinationMasterList = null;
+    List<ForecastActual> forecastActualList = null;
+    ForecastQueryResult forecastQueryResult = null;
+    if (patientReported != null
+        && (profileId.equals(RSP_Z32_MATCH) || profileId.equals(RSP_Z42_MATCH_WITH_FORECAST))) {
+      PatientMaster patient = patientReported.getPatient();
+      vaccinationMasterList = getVaccinationMasterList(patient, dataSession);
+
+      if (processingFlavorSet.contains(ProcessingFlavor.LEMON)) {
+        for (Iterator<VaccinationMaster> it = vaccinationMasterList.iterator(); it.hasNext();) {
+          it.next();
+          if (random.nextInt(4) == 0) {
+            it.remove();
+          }
+        }
+      }
+      if (processingFlavorSet.contains(ProcessingFlavor.GREEN)) {
+        for (Iterator<VaccinationMaster> it = vaccinationMasterList.iterator(); it.hasNext();) {
+          VaccinationMaster vaccinationMaster = it.next();
+          if (vaccinationMaster.getVaccineCvxCode().equals("91")) {
+            it.remove();
+          }
+        }
+      }
+      if (sendBackForecast) {
+        forecastQueryResult =
+            forecast(patient, patientReported, codeMap, vaccinationMasterList, orgAccess);
+        forecastActualList = forecastQueryResult.getForecastActualList();
+      }
+    }
     {
       String sendersUniqueId = reader.getValue(10);
       if (hasErrors(processingExceptionList)) {
@@ -1324,6 +1360,9 @@ public class IncomingMessageHandler {
       }
       if (processingExceptionList.size() > 0) {
         printERRSegment(processingExceptionList.get(processingExceptionList.size() - 1), sb);
+      }
+      if (forecastQueryResult != null && forecastQueryResult.isUnavailable()) {
+        printForecastUnavailableERRSegment(forecastQueryResult, sb);
       }
       if (riskBased) {
         // one warning per contextual condition that is not recognized or not considered, the
@@ -1368,30 +1407,6 @@ public class IncomingMessageHandler {
       printQueryPID(patientReported, processingFlavorSet, sb, patient, sdf, 1);
       if (profileId.equals(RSP_Z32_MATCH)) {
         printQueryNK1(patientReported, sb, codeMap);
-      }
-      List<VaccinationMaster> vaccinationMasterList =
-          getVaccinationMasterList(patient, dataSession);
-
-      if (processingFlavorSet.contains(ProcessingFlavor.LEMON)) {
-        for (Iterator<VaccinationMaster> it = vaccinationMasterList.iterator(); it.hasNext();) {
-          it.next();
-          if (random.nextInt(4) == 0) {
-            it.remove();
-          }
-        }
-      }
-      if (processingFlavorSet.contains(ProcessingFlavor.GREEN)) {
-        for (Iterator<VaccinationMaster> it = vaccinationMasterList.iterator(); it.hasNext();) {
-          VaccinationMaster vaccinationMaster = it.next();
-          if (vaccinationMaster.getVaccineCvxCode().equals("91")) {
-            it.remove();
-          }
-        }
-      }
-      List<ForecastActual> forecastActualList = null;
-      if (sendBackForecast) {
-        forecastActualList =
-            doForecast(patient, patientReported, codeMap, vaccinationMasterList, orgAccess);
       }
       int obxSetId = 0;
       int obsSubId = 0;
@@ -2161,10 +2176,62 @@ public class IncomingMessageHandler {
     sb.append("\r");
   }
 
+  /**
+   * Calls the forecast engine and returns its forecast, or null when the engine could not be used
+   * (see {@link #forecast}, which also says why).
+   */
   public List<ForecastActual> doForecast(PatientMaster patient, PatientReported patientReported,
       CodeMap codeMap, List<VaccinationMaster> vaccinationMasterList, OrgAccess orgAccess) {
-    List<ForecastActual> forecastActualList = null;
+    return forecast(patient, patientReported, codeMap, vaccinationMasterList, orgAccess)
+        .getForecastActualList();
+  }
+
+  /**
+   * The forecast engine to call for an organization: LoneStar, or ICE for an organization with the
+   * ICE flavor. Separate from {@link #forecast} so a test can point it at a local engine.
+   */
+  protected Software forecastSoftware(Set<ProcessingFlavor> processingFlavorSet) {
+    Software software = new Software();
+    software.setServiceUrl("https://informatics.immregistries.org/lonestar/forecast");
+    software.setService(Service.LSVF);
+    if (processingFlavorSet.contains(ProcessingFlavor.ICE)) {
+      software.setServiceUrl(
+          "https://informatics.immregistries.org/opencds-decision-support-service/evaluate");
+      software.setService(Service.ICE);
+    }
+    return software;
+  }
+
+  /**
+   * Builds the connector's test event for a dose. The connector library has a fixed list of CVX
+   * codes that stops at 213, so it has no event for PCV15/PCV20 (215, 216), the 2023 and later
+   * COVID-19 codes or the RSV codes in the 300s. Without an event LoneStar never receives the dose
+   * and ICE cannot build its request, and a LoneStar evaluation line after such a dose fails with a
+   * NullPointerException. For those codes the event is built from the code map entry. An engine
+   * that does not know a code answers with an error, which {@link #forecast} reports as an
+   * unavailable forecast.
+   */
+  static TestEvent forecastTestEvent(int cvx, String cvxCode, String cvxLabel, Date administeredDate) {
+    TestEvent testEvent = new TestEvent(cvx, administeredDate);
+    if (testEvent.getEvent() == null) {
+      Event event = new Event();
+      event.setEventType(EventType.VACCINATION);
+      event.setVaccineCvx(cvxCode);
+      event.setLabel(cvxLabel == null || cvxLabel.trim().equals("") ? "CVX " + cvxCode : cvxLabel);
+      testEvent.setEvent(event);
+    }
+    return testEvent;
+  }
+
+  /**
+   * Calls the forecast engine and reports whether it answered. A failed call (the engine is
+   * unreachable, rejects a dose it does not know, or answers with an error) is reported as
+   * unavailable instead of a forecast that leaves out a dose.
+   */
+  public ForecastQueryResult forecast(PatientMaster patient, PatientReported patientReported,
+      CodeMap codeMap, List<VaccinationMaster> vaccinationMasterList, OrgAccess orgAccess) {
     Set<ProcessingFlavor> processingFlavorSet = orgAccess.getOrg().getProcessingFlavorSet();
+    String engineUrl = null;
     try {
       TestCase testCase = new TestCase();
       testCase.setEvalDate(new Date());
@@ -2188,7 +2255,8 @@ public class IncomingMessageHandler {
         int cvx = 0;
         try {
           cvx = Integer.parseInt(vaccinationReported.getVaccineCvxCode());
-          TestEvent testEvent = new TestEvent(cvx, vaccinationReported.getAdministeredDate());
+          TestEvent testEvent = forecastTestEvent(cvx, vaccinationReported.getVaccineCvxCode(),
+              cvxCode.getLabel(), vaccinationReported.getAdministeredDate());
           testEventList.add(testEvent);
           vaccinationReported.setTestEvent(testEvent);
         } catch (NumberFormatException nfe) {
@@ -2196,29 +2264,49 @@ public class IncomingMessageHandler {
         }
       }
       testCase.setTestEventList(testEventList);
-      Software software = new Software();
-      software.setServiceUrl("https://informatics.immregistries.org/lonestar/forecast");
-      software.setService(Service.LSVF);
-      if (processingFlavorSet.contains(ProcessingFlavor.ICE)) {
-        software.setServiceUrl(
-            "https://informatics.immregistries.org/opencds-decision-support-service/evaluate");
-        software.setService(Service.ICE);
-      }
+      Software software = forecastSoftware(processingFlavorSet);
+      engineUrl = software.getServiceUrl();
 
       ConnectorInterface connector =
           ConnectFactory.createConnecter(software, VaccineGroup.getForecastItemList());
       connector.setLogText(false);
-      try {
-        forecastActualList = connector.queryForForecast(testCase, new SoftwareResult());
-      } catch (IOException ioe) {
-        System.err.println("Unable to query for forecast");
-        ioe.printStackTrace();
+      SoftwareResult softwareResult = new SoftwareResult();
+      List<ForecastActual> forecastActualList = connector.queryForForecast(testCase, softwareResult);
+      if (forecastActualList == null
+          || softwareResult.getSoftwareResultStatus() == SoftwareResultStatus.PROBLEM) {
+        System.err.println("The forecast engine " + engineUrl + " did not return a forecast");
+        return ForecastQueryResult.unavailable(engineUrl, "the engine reported a problem");
       }
+      if (forecastActualList.isEmpty() && software.getService() == Service.ICE) {
+        // A readable ICE answer always has an entry per vaccine group; an empty list means the
+        // response had no forecast payload, which is a failure and not an empty forecast.
+        System.err.println("The forecast engine " + engineUrl + " returned no readable forecast");
+        return ForecastQueryResult.unavailable(engineUrl, "the engine returned no readable forecast");
+      }
+      return ForecastQueryResult.success(forecastActualList, engineUrl);
     } catch (Exception e) {
       System.err.println("Unable to query for forecast");
       e.printStackTrace(System.err);
+      return ForecastQueryResult.unavailable(engineUrl, ForecastQueryResult.rootCauseMessage(e));
     }
-    return forecastActualList;
+  }
+
+  /**
+   * Informational ERR segment saying that the evaluation and forecast are missing because the
+   * forecast engine could not answer. It does not make the query an error.
+   */
+  public void printForecastUnavailableERRSegment(ForecastQueryResult forecastQueryResult,
+      StringBuilder sb) {
+    sb.append("ERR|");
+    sb.append("|"); // 2
+    sb.append("|207^Application internal error^HL70357"); // 3
+    sb.append("|"); // 4
+    sb.append("I"); // 4 severity
+    sb.append("|"); // 5
+    sb.append("|"); // 6
+    sb.append("|"); // 7
+    sb.append("|" + forecastQueryResult.unavailableNoticeText()); // 8
+    sb.append("|\r");
   }
 
   public void printObx(StringBuilder sb, int obxSetId, int obsSubId, String loinc,
