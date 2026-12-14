@@ -114,4 +114,15 @@ public class FitsServletTest extends TestCase {
     assertTrue(html.contains("List&lt;ForecastActual&gt; forecastActualList = new ArrayList&lt;ForecastActual&gt;();"));
     assertFalse(html.contains("&amp;lt;"));
   }
+
+  public void testCodeMapAndAdminLabelTablesStillRender() throws Exception {
+    Map<String, String> params = new HashMap<>();
+    params.put(FitsServlet.RSP_MESSAGE, HOSTILE_RSP);
+    String html = get(params);
+    assertTrue(html.contains("<caption>Forecast Codes Map</caption>"));
+    assertTrue(html.contains("<caption>Vaccine Groups Represented</caption>"));
+    assertTrue(html.contains("<caption>Evaluation Status Mapping</caption>"));
+    assertTrue(html.contains("Example RSPs"));
+    assertFalse("double-escaped output", html.contains("&amp;lt;") || html.contains("&amp;amp;"));
+  }
 }

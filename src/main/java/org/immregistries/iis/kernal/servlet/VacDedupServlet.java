@@ -67,7 +67,7 @@ public class VacDedupServlet extends HttpServlet {
             try {
               date = sdf.parse(req.getParameter(PARAM_DATE + i));
             } catch (ParseException pe) {
-              actionStatus = "Unrecognized date format: '" + req.getParameter(PARAM_DATE)
+              actionStatus = "Unrecognized date format: '" + req.getParameter(PARAM_DATE + i)
                   + "' always use MM/DD/YYYY format";
             }
             String cvx = req.getParameter(PARAM_CVX + i);
@@ -116,7 +116,7 @@ public class VacDedupServlet extends HttpServlet {
         out.println("  <body>");
         out.println("    <h1>Vaccination Deduplication Demo</h1>");
         if (actionStatus != null) {
-          out.println("    <p style=\"color: red;\">" + actionStatus + "</p>");
+          out.println("    <p style=\"color: red;\">" + Html.escape(actionStatus) + "</p>");
 
         }
 
@@ -140,7 +140,9 @@ public class VacDedupServlet extends HttpServlet {
           String source = "";
           if (immunizationList.size() > i) {
             Immunization immunization = immunizationList.get(i);
-            dateString = sdf.format(immunization.getDate());
+            if (immunization.getDate() != null) {
+              dateString = sdf.format(immunization.getDate());
+            }
             cvx = immunization.getCVX();
             mvx = immunization.getMVX();
             lot = immunization.getLotNumber();
@@ -173,11 +175,12 @@ public class VacDedupServlet extends HttpServlet {
         out.println("      <input type=\"hidden\" name=\"" + PARAM_VIEW + "\" value=\"user\"/>");
         out.println("    </form>");
         if (immunizationListResults != null) {
-          out.println("    <h2>" + algorithm + " Results</h2>");
+          out.println("    <h2>" + Html.escape(algorithm) + " Results</h2>");
           int i = 0;
           for (LinkedImmunization li : immunizationListResults) {
             i++;
-            out.println("    <h3>Immunization Set " + i + " " + li.getType() + "</h3>");
+            out.println("    <h3>Immunization Set " + i + " "
+                + Html.escape(String.valueOf(li.getType())) + "</h3>");
             out.println("      <table border=\"1\" cellpadding=\"3\" cellspacing=\"0\">");
             out.println("        <tr>");
             out.println("          <th>Date</th>");
@@ -189,12 +192,14 @@ public class VacDedupServlet extends HttpServlet {
             out.println("        </tr>");
             for (Immunization immunization : li) {
               out.println("        <tr>");
-              out.println("          <td>" + sdf.format(immunization.getDate()) + "</td>");
-              out.println("          <td>" + immunization.getCVX() + "</td>");
-              out.println("          <td>" + immunization.getMVX() + "</td>");
-              out.println("          <td>" + immunization.getLotNumber() + "</td>");
-              out.println("          <td>" + immunization.getOrganisationID() + "</td>");
-              out.println("          <td>" + immunization.getSource() + "</td>");
+              out.println("          <td>" + (immunization.getDate() == null ? ""
+                  : Html.escape(sdf.format(immunization.getDate()))) + "</td>");
+              out.println("          <td>" + Html.escape(immunization.getCVX()) + "</td>");
+              out.println("          <td>" + Html.escape(immunization.getMVX()) + "</td>");
+              out.println("          <td>" + Html.escape(immunization.getLotNumber()) + "</td>");
+              out.println("          <td>" + Html.escape(immunization.getOrganisationID()) + "</td>");
+              out.println("          <td>" + Html.escape(String.valueOf(immunization.getSource()))
+                  + "</td>");
               out.println("        </tr>");
             }
             out.println("      </table>");

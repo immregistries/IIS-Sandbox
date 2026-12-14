@@ -183,7 +183,8 @@ public class FitsServlet extends HttpServlet {
                 }
                 if (first) {
                   out.println("  <td style=\"background-color: " + color + ";\" rowspan=\""
-                      + familyMapping.get(familyMappingName).size() + "\">" + familyMappingName
+                      + familyMapping.get(familyMappingName).size() + "\">"
+                      + Html.escape(familyMappingName)
                       + "</td>");
                   Code code = codeMap.getCodeForCodeset(CodesetType.VACCINATION_CVX_CODE,
                       familyMappingName);
@@ -192,14 +193,15 @@ public class FitsServlet extends HttpServlet {
                         + familyMapping.get(familyMappingName).size() + "\">-</td>");
                   } else {
                     out.println("  <td style=\"background-color: " + color + ";\" rowspan=\""
-                        + familyMapping.get(familyMappingName).size() + "\">" + code.getLabel()
+                        + familyMapping.get(familyMappingName).size() + "\">"
+                        + Html.escape(code.getLabel())
                         + "</td>");
                   }
                   out.println("  <td style=\"background-color: " + color + ";\" rowspan=\""
                       + familyMapping.get(familyMappingName).size() + "\">" + count + "</td>");
                 }
                 out.println("  <td style=\"background-color: " + color + ";\">"
-                    + vaccineGroup.getLabel() + "</td>");
+                    + Html.escape(vaccineGroup.getLabel()) + "</td>");
                 out.println("</tr>");
                 first = false;
               }
@@ -234,7 +236,7 @@ public class FitsServlet extends HttpServlet {
             }
             out.println("<tr>");
             out.println("  <td style=\"background-color: " + color + ";\">"
-                + vaccineGroup.getLabel() + "</td>");
+                + Html.escape(vaccineGroup.getLabel()) + "</td>");
             out.println("  <td style=\"background-color: " + color + ";\">" + count + "</td>");
             out.println("</tr>");
           }
@@ -264,9 +266,10 @@ public class FitsServlet extends HttpServlet {
                 out.println("  <td style=\"background-color: " + color + ";\">OBX-5.1</td>");
                 out.println("  <td style=\"background-color: " + color + ";\">Y</td>");
                 out.println(
-                    "  <td style=\"background-color: " + color + ";\">" + adminStatus + "</td>");
-                out.println("  <td style=\"background-color: " + color + ";\">" + admin.getLabel()
-                    + "</td>");
+                    "  <td style=\"background-color: " + color + ";\">"
+                    + Html.escape(adminStatus) + "</td>");
+                out.println("  <td style=\"background-color: " + color + ";\">"
+                    + Html.escape(admin.getLabel()) + "</td>");
                 out.println("</tr>");
               }
             }
@@ -282,10 +285,11 @@ public class FitsServlet extends HttpServlet {
                 out.println("  <td style=\"background-color: " + color + ";\">2</td>");
                 out.println("  <td style=\"background-color: " + color + ";\">OBX-5.2</td>");
                 out.println("  <td style=\"background-color: " + color + ";\">N</td>");
-                out.println("  <td style=\"background-color: " + color + ";\">" + adminStatusLabel
+                out.println("  <td style=\"background-color: " + color + ";\">"
+                    + Html.escape(adminStatusLabel)
                     + "</td>");
-                out.println("  <td style=\"background-color: " + color + ";\">" + admin.getLabel()
-                    + "</td>");
+                out.println("  <td style=\"background-color: " + color + ";\">"
+                    + Html.escape(admin.getLabel()) + "</td>");
                 out.println("</tr>");
               }
             }
@@ -300,8 +304,8 @@ public class FitsServlet extends HttpServlet {
         Collections.sort(exampleNameList);
         out.println("<ul>");
         for (String exampleName : exampleNameList) {
-          out.println("<li><a href=\"fits?" + EXAMPLE_NAME + "=" + exampleName + "\">" + exampleName
-              + "</a></li>");
+          out.println("<li><a href=\"fits?" + EXAMPLE_NAME + "=" + Html.escape(exampleName) + "\">"
+              + Html.escape(exampleName) + "</a></li>");
         }
         out.println("<ul>");
 
