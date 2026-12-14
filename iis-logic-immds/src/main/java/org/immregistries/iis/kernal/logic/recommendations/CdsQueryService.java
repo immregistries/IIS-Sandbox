@@ -89,9 +89,13 @@ public abstract class CdsQueryService<ImmunizationRecommendation extends IAnyRes
 				try {
 					cvx = Integer.parseInt(vaccination.getVaccineCvxCode());
 					TestEvent testEvent = new TestEvent(cvx, vaccination.getAdministeredDate());
-					if (testEvent.getEvent() == null && stepAdapter) {
-						// The connector library only knows the CVX codes in its own list; Step knows newer ones too.
-						testEvent.setEvent(vaccinationEvent(vaccination.getVaccineCvxCode()));
+					if (testEvent.getEvent() == null) {
+						// The connector library only knows the CVX codes in its own list (nothing newer than 213, so
+						// not PCV15/PCV20 215/216 or the COVID-19 and RSV codes in the 300s). Without an event LoneStar
+						// never receives the dose and ICE cannot build its request, so build the event from the code
+						// map entry. An engine that does not know the code reports an error, and the caller then says
+						// the forecast is unavailable instead of returning one that ignores the dose.
+						testEvent.setEvent(vaccinationEvent(vaccination.getVaccineCvxCode(), cvxCode.getLabel()));
 					}
 					testEventList.add(testEvent);
 					vaccination.setTestEvent(testEvent);
@@ -151,11 +155,11 @@ public abstract class CdsQueryService<ImmunizationRecommendation extends IAnyRes
 		return cdsConnectionPropertiesService.getDefaultStepConnection();
 	}
 
-	private static Event vaccinationEvent(String cvx) {
+	private static Event vaccinationEvent(String cvx, String label) {
 		Event event = new Event();
 		event.setEventType(EventType.VACCINATION);
 		event.setVaccineCvx(cvx);
-		event.setLabel("CVX " + cvx);
+		event.setLabel(label == null || label.isBlank() ? "CVX " + cvx : label);
 		return event;
 	}
 
