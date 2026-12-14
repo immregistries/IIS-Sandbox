@@ -68,7 +68,7 @@ public class VXUDownloadFormServlet extends HttpServlet {
         out.println("  </div>");
       } else if (generator.hasMessageError()) {
         out.println("  <div class=\"w3-panel w3-red\">");
-        out.println("    <p>" + generator.getMessageError() + "</p>");
+        out.println("    <p>" + Html.escape(generator.getMessageError()) + "</p>");
         out.println("  </div>");
       }
       out.println("    <div class=\"w3-container w3-card-4\">");
@@ -104,7 +104,7 @@ public class VXUDownloadFormServlet extends HttpServlet {
       out.println("    </form>");
 
       out.println("<h2>Generator Status</h2>");
-      out.println("<p>" + generator.getRunningMessage() + "</p>");
+      out.println("<p>" + Html.escape(generator.getRunningMessage()) + "</p>");
       if (generator.isFileReady()) {
         String link = "VXUDownload";
         SimpleDateFormat sdf = new SimpleDateFormat("yyyyMMdd");

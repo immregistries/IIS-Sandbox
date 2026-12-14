@@ -202,7 +202,7 @@ public class LabServlet extends HttpServlet {
       }
       if (messageConfirmation != null) {
         out.println("  <div class=\"w3-panel w3-green\">");
-        out.println("    <p>" + messageConfirmation + "</p>");
+        out.println("    <p>" + Html.escape(messageConfirmation) + "</p>");
         out.println("  </div>");
       }
       out.println("    <div class=\"w3-container w3-card-4\">");
