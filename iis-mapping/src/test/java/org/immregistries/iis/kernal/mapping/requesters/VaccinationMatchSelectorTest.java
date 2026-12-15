@@ -135,12 +135,8 @@ class VaccinationMatchSelectorTest {
 		assertEquals(2, visible.size());
 	}
 
-	/**
-	 * Current behavior, recorded rather than endorsed: two source records with the same order id,
-	 * CVX and day are treated as one shot. Two real doses that share an order id look the same.
-	 */
 	@Test
-	void twoSourceRecordsWithTheSameOrderIdCvxAndDayAreTreatedAsOneShot() {
+	void twoSourceDosesWithTheSameOrderIdCvxAndDayAreBothKept() {
 		Date sameDay = day(2020, 1, 15);
 		VaccinationMaster first = vaccination("src-1", "SHARED", "08", sameDay);
 		VaccinationMaster second = vaccination("src-2", "SHARED", "08", sameDay);
@@ -148,8 +144,49 @@ class VaccinationMatchSelectorTest {
 		List<VaccinationMaster> visible = VaccinationMatchSelector.mergePreferGolden(
 			List.of(), List.of(first, second));
 
-		assertEquals(1, visible.size());
+		assertEquals(2, visible.size());
 		assertSame(first, visible.get(0));
+		assertSame(second, visible.get(1));
+	}
+
+	@Test
+	void theSameSourceResourceListedTwiceIsShownOnce() {
+		VaccinationMaster first = vaccination("src-1", "SHARED", "08", day(2020, 1, 15));
+		VaccinationMaster again = vaccination("src-1", "SHARED", "08", day(2020, 1, 15));
+
+		List<VaccinationMaster> visible = VaccinationMatchSelector.mergePreferGolden(
+			List.of(), List.of(first, again));
+
+		assertEquals(1, visible.size());
+	}
+
+	@Test
+	void oneGoldenStandsInForOnlyOneOfTwoSameDayDosesThatShareAnOrderId() {
+		Date sameDay = day(2020, 1, 15);
+		VaccinationMaster golden = vaccination("gold-1", "SHARED", "08", sameDay);
+		VaccinationMaster first = vaccination("src-1", "SHARED", "08", sameDay);
+		VaccinationMaster second = vaccination("src-2", "SHARED", "08", sameDay);
+
+		List<VaccinationMaster> visible = VaccinationMatchSelector.mergePreferGolden(
+			List.of(golden), List.of(first, second));
+
+		assertEquals(2, visible.size());
+		assertSame(golden, visible.get(0));
+		assertSame(second, visible.get(1));
+	}
+
+	@Test
+	void twoGoldensRepresentTwoSameDayDosesThatShareAnOrderId() {
+		Date sameDay = day(2020, 1, 15);
+		VaccinationMaster goldenA = vaccination("gold-1", "SHARED", "08", sameDay);
+		VaccinationMaster goldenB = vaccination("gold-2", "SHARED", "08", sameDay);
+		VaccinationMaster first = vaccination("src-1", "SHARED", "08", sameDay);
+		VaccinationMaster second = vaccination("src-2", "SHARED", "08", sameDay);
+
+		List<VaccinationMaster> visible = VaccinationMatchSelector.mergePreferGolden(
+			List.of(goldenA, goldenB), List.of(first, second));
+
+		assertEquals(List.of(goldenA, goldenB), visible);
 	}
 
 	@SuppressWarnings("deprecation")

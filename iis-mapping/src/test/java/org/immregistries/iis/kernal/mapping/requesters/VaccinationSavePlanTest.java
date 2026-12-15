@@ -133,6 +133,40 @@ class VaccinationSavePlanTest {
 		return reported;
 	}
 
+	@Test
+	void anIdWrittenEarlierInTheSameMessageIsNotUpdatedAgain() {
+		VaccinationReported earlier = vaccination("SHARED-ORC", "08", day(2020, 1, 15));
+		earlier.setVaccinationId("5");
+		VaccinationReported later = vaccination("SHARED-ORC", "08", day(2020, 1, 15));
+		later.setVaccinationId("5");
+
+		VaccinationSavePlan plan = VaccinationSavePlan.forReported(later, java.util.List.of(earlier));
+
+		assertEquals(VaccinationSavePlan.Mode.UPDATE_BY_IDENTIFIER, plan.getMode());
+		assertTrue(plan.shouldClearId());
+		assertNull(plan.chooseUpdateTarget(java.util.List.of("5")));
+	}
+
+	@Test
+	void saveByIdentifierUpdatesTheOldestMatchNotWrittenEarlierInTheMessage() {
+		VaccinationReported earlier = vaccination("SHARED-ORC", "08", day(2020, 1, 15));
+		earlier.setVaccinationId("9");
+		VaccinationReported later = vaccination("SHARED-ORC", "08", day(2020, 1, 15));
+
+		VaccinationSavePlan plan = VaccinationSavePlan.forReported(later, java.util.List.of(earlier));
+
+		assertEquals("10", plan.chooseUpdateTarget(java.util.List.of("12", "9", "10")));
+		assertNull(plan.chooseUpdateTarget(java.util.List.of("9")));
+		assertNull(plan.chooseUpdateTarget(java.util.List.of()));
+	}
+
+	@Test
+	void aSaveOnItsOwnUpdatesTheOldestMatch() {
+		VaccinationSavePlan plan = VaccinationSavePlan.forReported(vaccination("ord-1", "08", day(2020, 1, 15)));
+
+		assertEquals("9", plan.chooseUpdateTarget(java.util.List.of("10", "9")));
+	}
+
 	@SuppressWarnings("deprecation")
 	private static Date day(int year, int month, int day) {
 		return new Date(year - 1900, month - 1, day);

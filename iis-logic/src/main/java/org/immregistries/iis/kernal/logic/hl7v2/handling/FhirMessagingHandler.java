@@ -153,7 +153,7 @@ public class FhirMessagingHandler extends IncomingMessageHandler<Bundle, Object>
 				}
 				vaccinationReported = immunizationValidator.processAndValidateVaccinationReported(
 						vaccinationReported, iisReportableList, processingFlavorSet, -1, -1, -1, null);
-				vaccinationReported = fhirSaveRequester.saveVaccinationReported(vaccinationReported);
+				vaccinationReported = fhirSaveRequester.saveVaccinationReported(vaccinationReported, vaccinationReportedList);
 				vaccinationReportedList.add(vaccinationReported);
 			}
 		}

@@ -632,7 +632,7 @@ public class V2IncomingMessageHandler extends IncomingMessageHandler<HL7Reader, 
 			}
 
 			immunizationValidator.processAndValidateVaccinationReported(vaccinationReported, iisReportableList, processingFlavorSet, fundingSourceObxCount, fundingEligibilityObxCount, rxaCount, vaccineCptCode);
-			vaccinationReported = fhirSaveRequester.saveVaccinationReported(vaccinationReported);
+			vaccinationReported = fhirSaveRequester.saveVaccinationReported(vaccinationReported, vaccinationReportedList);
 			vaccinationReportedList.add(vaccinationReported);
 			reader.gotoSegmentPosition(segmentPosition);
 			obxCount = readAndCreateObservations(reader, iisReportableList, processingFlavorSet, patientReported, strictDate, obxCount, vaccinationReported, vaccinationReported.getMasterRecord());

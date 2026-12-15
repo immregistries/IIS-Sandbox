@@ -99,7 +99,7 @@ class NonVaccineObservationVxuTest {
 			List<ObservationReported> found = search(invocation.getArgument(0));
 			return found.isEmpty() ? null : found.get(0);
 		});
-		when(saveRequester.saveVaccinationReported(any(VaccinationReported.class))).thenAnswer(invocation -> {
+		when(saveRequester.saveVaccinationReported(any(VaccinationReported.class), any())).thenAnswer(invocation -> {
 			VaccinationReported vaccination = invocation.getArgument(0);
 			vaccination.setVaccinationId("vac-" + nextVaccinationId++);
 			vaccinationsSaved.add(vaccination);
@@ -127,7 +127,7 @@ class NonVaccineObservationVxuTest {
 			assertEquals("pat-1", stored.getPatientReportedId());
 			assertTrue(stored.getVaccinationReportedId() == null || stored.getVaccinationReportedId().isEmpty());
 		}
-		verify(saveRequester, never()).saveVaccinationReported(any());
+		verify(saveRequester, never()).saveVaccinationReported(any(), any());
 	}
 
 	@Test
