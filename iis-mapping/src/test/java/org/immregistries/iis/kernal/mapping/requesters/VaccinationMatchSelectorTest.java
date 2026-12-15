@@ -110,6 +110,48 @@ class VaccinationMatchSelectorTest {
 		assertEquals("filler-id", vaccination.getFillerBusinessIdentifier().getValue());
 	}
 
+	@Test
+	void twoSourceDosesOfTheSameCvxOnTheSameDayWithDifferentOrderIdsAreBothKept() {
+		Date sameDay = day(2020, 1, 15);
+		VaccinationMaster first = vaccination("src-1", "ord-1", "08", sameDay);
+		VaccinationMaster second = vaccination("src-2", "ord-2", "08", sameDay);
+
+		List<VaccinationMaster> visible = VaccinationMatchSelector.mergePreferGolden(
+			List.of(), List.of(first, second));
+
+		assertEquals(2, visible.size());
+		assertSame(first, visible.get(0));
+		assertSame(second, visible.get(1));
+	}
+
+	@Test
+	void twoSourceDosesOfTheSameCvxOnDifferentDaysWithTheSameOrderIdAreBothKept() {
+		VaccinationMaster first = vaccination("src-1", "ord-1", "08", day(2020, 1, 15));
+		VaccinationMaster second = vaccination("src-2", "ord-1", "08", day(2020, 3, 15));
+
+		List<VaccinationMaster> visible = VaccinationMatchSelector.mergePreferGolden(
+			List.of(), List.of(first, second));
+
+		assertEquals(2, visible.size());
+	}
+
+	/**
+	 * Current behavior, recorded rather than endorsed: two source records with the same order id,
+	 * CVX and day are treated as one shot. Two real doses that share an order id look the same.
+	 */
+	@Test
+	void twoSourceRecordsWithTheSameOrderIdCvxAndDayAreTreatedAsOneShot() {
+		Date sameDay = day(2020, 1, 15);
+		VaccinationMaster first = vaccination("src-1", "SHARED", "08", sameDay);
+		VaccinationMaster second = vaccination("src-2", "SHARED", "08", sameDay);
+
+		List<VaccinationMaster> visible = VaccinationMatchSelector.mergePreferGolden(
+			List.of(), List.of(first, second));
+
+		assertEquals(1, visible.size());
+		assertSame(first, visible.get(0));
+	}
+
 	@SuppressWarnings("deprecation")
 	private static Date day(int year, int month, int day) {
 		return new Date(year - 1900, month - 1, day);
