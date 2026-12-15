@@ -7,10 +7,8 @@ import ca.uhn.fhir.rest.annotation.OperationParam;
 import ca.uhn.fhir.rest.api.server.RequestDetails;
 import org.hl7.fhir.instance.model.api.IPrimitiveType;
 import org.hl7.fhir.r5.model.Immunization;
-import org.hl7.fhir.r5.model.ImmunizationRecommendation;
 import org.hl7.fhir.r5.model.Parameters;
 import org.hl7.fhir.r5.model.Patient;
-import org.immregistries.iis.kernal.logic.recommendations.CdsForecastResult;
 import org.immregistries.iis.kernal.logic.recommendations.CdsQueryServiceR5;
 import org.immregistries.iis.kernal.mapping.mappers.resources.r5.ImmunizationMapperR5;
 import org.immregistries.iis.kernal.mapping.mappers.resources.r5.PatientMapperR5;
@@ -58,7 +56,6 @@ public class RecommendationForecastProviderR5 implements IRecommendationForecast
 		List<Immunization> immunization,
 		RequestDetails theRequestDetails
 	) {
-		Parameters out = new Parameters();
 		List<? extends IisVaccination> iisVaccinationList = List.of();
 		if (immunization != null) {
 			iisVaccinationList = immunization.stream().map(immunization1 -> immunizationMapperR5.localObject(immunization1)).collect(Collectors.toList());
@@ -66,18 +63,8 @@ public class RecommendationForecastProviderR5 implements IRecommendationForecast
 		IisPatient iisPatient = patientMapperR5.localObject(patient);
 		Tenant tenant = requestTenantUtil.extractTenant(theRequestDetails);
 
-		try {
-			out = cdsQueryService.queryCds(tenant, assessmentDate.getValue(), iisPatient, iisVaccinationList);
-		} catch (Exception e) {
-			// Never answer with a random sample forecast. Return an empty recommendation and say what went wrong.
-			logger.error("$immds-forecast failed", e);
-			out = new Parameters();
-			ImmunizationRecommendation immunizationRecommendation = new ImmunizationRecommendation();
-			immunizationRecommendation.setDate(assessmentDate.getValue());
-			out.addParameter().setName(RECOMMENDATION).setResource(immunizationRecommendation);
-			out.addParameter().setName(OUTCOME).setResource(CdsQueryServiceR5.unavailableOutcome(
-				CdsForecastResult.engineUnavailable(null, e.getClass().getSimpleName())));
-		}
+		// An unavailable engine or an error is reported as a FHIR error (OperationOutcome), never as a forecast.
+		Parameters out = cdsQueryService.queryCdsOrFail(tenant, assessmentDate.getValue(), iisPatient, iisVaccinationList);
 		return out;
 	}
 }

@@ -1,5 +1,7 @@
 package org.immregistries.iis.kernal.logic.recommendations;
 
+import ca.uhn.fhir.rest.server.exceptions.InternalErrorException;
+import ca.uhn.fhir.rest.server.exceptions.UnclassifiedServerFailureException;
 import com.sun.net.httpserver.HttpServer;
 import org.hl7.fhir.r4.model.OperationOutcome;
 import org.immregistries.iis.kernal.mapping.mappers.fields.r4.BusinessIdentifierMapperR4;
@@ -31,6 +33,7 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
@@ -222,5 +225,107 @@ class CdsQueryServiceFhirUnavailableTest {
 		org.hl7.fhir.r5.model.ImmunizationRecommendation recommendation =
 			(org.hl7.fhir.r5.model.ImmunizationRecommendation) out.getParameter("recommendation").getResource();
 		assertFalse(recommendation.getRecommendation().isEmpty(), "Step forecast rows expected");
+	}
+
+	// --- $immds-forecast (queryCdsOrFail): an engine that is down or fails is an error response, never a forecast ---
+
+	@Test
+	void r4OrFailGivesA503ErrorOutcomeAndNoRecommendationWhenStepIsUnreachable() throws Exception {
+		CdsQueryServiceR4 service = serviceR4();
+		server.stop(0);
+
+		UnclassifiedServerFailureException e = assertThrows(UnclassifiedServerFailureException.class,
+			() -> service.queryCdsOrFail(tenant("AART TEST"), date("20261210"), patient(), adultHistory()));
+
+		assertEquals(503, e.getStatusCode());
+		OperationOutcome outcome = (OperationOutcome) e.getOperationOutcome();
+		assertNotNull(outcome, "the error body is an OperationOutcome");
+		assertEquals(1, outcome.getIssue().size());
+		assertEquals(OperationOutcome.IssueSeverity.ERROR, outcome.getIssueFirstRep().getSeverity());
+		assertEquals(OperationOutcome.IssueType.TRANSIENT, outcome.getIssueFirstRep().getCode());
+		assertTrue(outcome.getIssueFirstRep().getDiagnostics().startsWith("Evaluation and forecast not returned"),
+			outcome.getIssueFirstRep().getDiagnostics());
+		assertTrue(outcome.getIssueFirstRep().getDiagnostics().contains("No recommendation or evaluation was produced"));
+	}
+
+	@Test
+	void r5OrFailGivesA503ErrorOutcomeAndNoRecommendationWhenStepIsUnreachable() throws Exception {
+		CdsQueryServiceR5 service = serviceR5();
+		server.stop(0);
+
+		UnclassifiedServerFailureException e = assertThrows(UnclassifiedServerFailureException.class,
+			() -> service.queryCdsOrFail(tenant("AART TEST"), date("20261210"), patient(), adultHistory()));
+
+		assertEquals(503, e.getStatusCode());
+		org.hl7.fhir.r5.model.OperationOutcome outcome = (org.hl7.fhir.r5.model.OperationOutcome) e.getOperationOutcome();
+		assertNotNull(outcome, "the error body is an OperationOutcome");
+		assertEquals(1, outcome.getIssue().size());
+		assertEquals(org.hl7.fhir.r5.model.OperationOutcome.IssueSeverity.ERROR, outcome.getIssueFirstRep().getSeverity());
+		assertEquals(org.hl7.fhir.r5.model.OperationOutcome.IssueType.TRANSIENT, outcome.getIssueFirstRep().getCode());
+		assertTrue(outcome.getIssueFirstRep().getDiagnostics().startsWith("Evaluation and forecast not returned"),
+			outcome.getIssueFirstRep().getDiagnostics());
+	}
+
+	@Test
+	void orFailGivesA503WhenStepAnswersWithAnError() throws Exception {
+		server.removeContext("/");
+		server.createContext("/", exchange -> {
+			exchange.sendResponseHeaders(500, -1);
+			exchange.close();
+		});
+
+		UnclassifiedServerFailureException e = assertThrows(UnclassifiedServerFailureException.class,
+			() -> serviceR4().queryCdsOrFail(tenant("AART TEST"), date("20261210"), patient(), adultHistory()));
+
+		assertEquals(503, e.getStatusCode());
+		assertNotNull(e.getOperationOutcome());
+	}
+
+	@Test
+	void r4OrFailGivesA500ErrorOutcomeForAnUnexpectedFailure() throws Exception {
+		CdsQueryServiceR4 service = serviceR4();
+		set(service, "immunizationRecommendationMapperR4", null);
+
+		InternalErrorException e = assertThrows(InternalErrorException.class,
+			() -> service.queryCdsOrFail(tenant("AART TEST"), date("20261210"), patient(), adultHistory()));
+
+		assertEquals(500, e.getStatusCode());
+		OperationOutcome outcome = (OperationOutcome) e.getOperationOutcome();
+		assertNotNull(outcome);
+		assertEquals(OperationOutcome.IssueSeverity.ERROR, outcome.getIssueFirstRep().getSeverity());
+		assertEquals(OperationOutcome.IssueType.EXCEPTION, outcome.getIssueFirstRep().getCode());
+		assertTrue(outcome.getIssueFirstRep().getDiagnostics().contains("No recommendation or evaluation was produced"));
+	}
+
+	@Test
+	void r4OrFailIsUnchangedWhenStepAnswers() throws Exception {
+		org.hl7.fhir.r4.model.Parameters expected = serviceR4().queryCds(tenant("AART TEST"), date("20261210"), patient(), adultHistory());
+		org.hl7.fhir.r4.model.Parameters out = serviceR4().queryCdsOrFail(tenant("AART TEST"), date("20261210"), patient(), adultHistory());
+
+		assertTrue(out.getParameters("outcome").isEmpty());
+		org.hl7.fhir.r4.model.ImmunizationRecommendation recommendation =
+			(org.hl7.fhir.r4.model.ImmunizationRecommendation) out.getParameter("recommendation").getResource();
+		org.hl7.fhir.r4.model.ImmunizationRecommendation expectedRecommendation =
+			(org.hl7.fhir.r4.model.ImmunizationRecommendation) expected.getParameter("recommendation").getResource();
+		assertFalse(recommendation.getRecommendation().isEmpty(), "Step forecast rows expected");
+		assertEquals(expectedRecommendation.getRecommendation().size(), recommendation.getRecommendation().size());
+		assertEquals(expected.getParameters("evaluation").size(), out.getParameters("evaluation").size());
+		assertEquals(expected.getParameter().size(), out.getParameter().size());
+	}
+
+	@Test
+	void r5OrFailIsUnchangedWhenStepAnswers() throws Exception {
+		org.hl7.fhir.r5.model.Parameters expected = serviceR5().queryCds(tenant("AART TEST"), date("20261210"), patient(), adultHistory());
+		org.hl7.fhir.r5.model.Parameters out = serviceR5().queryCdsOrFail(tenant("AART TEST"), date("20261210"), patient(), adultHistory());
+
+		assertTrue(out.getParameters("outcome").isEmpty());
+		org.hl7.fhir.r5.model.ImmunizationRecommendation recommendation =
+			(org.hl7.fhir.r5.model.ImmunizationRecommendation) out.getParameter("recommendation").getResource();
+		org.hl7.fhir.r5.model.ImmunizationRecommendation expectedRecommendation =
+			(org.hl7.fhir.r5.model.ImmunizationRecommendation) expected.getParameter("recommendation").getResource();
+		assertFalse(recommendation.getRecommendation().isEmpty(), "Step forecast rows expected");
+		assertEquals(expectedRecommendation.getRecommendation().size(), recommendation.getRecommendation().size());
+		assertEquals(expected.getParameters("evaluation").size(), out.getParameters("evaluation").size());
+		assertEquals(expected.getParameter().size(), out.getParameter().size());
 	}
 }
