@@ -21,6 +21,7 @@ import org.hl7.fhir.instance.model.api.IAnyResource;
 import org.hl7.fhir.r4.model.ResourceType;
 import org.immregistries.iis.kernal.GlobalConstants;
 import org.immregistries.iis.kernal.enums.ProcessingFlavor;
+import org.immregistries.iis.kernal.logic.match.ImmunizationDoseMatcher;
 import org.immregistries.iis.kernal.logic.match.PatientMismoConversionService;
 import org.immregistries.iis.kernal.logic.match.VaccinationDedupConversionService;
 import org.immregistries.iis.kernal.mapping.mappers.resources.ImmunizationMapper;
@@ -30,7 +31,6 @@ import org.immregistries.mismo.match.PatientMatchResult;
 import org.immregistries.mismo.match.PatientMatcher;
 import org.immregistries.mismo.match.model.Patient;
 import org.immregistries.vaccination_deduplication.computation_classes.Deterministic;
-import org.immregistries.vaccination_deduplication.reference.ComparisonResult;
 import org.jetbrains.annotations.NotNull;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -190,8 +190,7 @@ public class MdmIisMatchFinderSvc<FhirImmunization extends IAnyResource, FhirPat
 			.map((resource) -> (FhirImmunization) resource)
 			.map((fhirImmunization) -> {
 				org.immregistries.vaccination_deduplication.Immunization i2 = vaccinationDedupConversionService.convert(fhirImmunization, theRequestPartitionId);
-				ComparisonResult comparison = comparer.compare(i1, i2);
-				if (comparison.equals(ComparisonResult.EQUAL)) {
+				if (ImmunizationDoseMatcher.isSameDose(comparer, i1, i2)) {
 					return new MatchedTarget(fhirImmunization, MdmMatchOutcome.EID_MATCH); // TODO verify if accurate to use this match outcome
 				} else {
 					return null;
