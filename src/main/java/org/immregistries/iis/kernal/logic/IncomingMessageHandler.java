@@ -1910,33 +1910,12 @@ public class IncomingMessageHandler {
 
   public static List<VaccinationMaster> getVaccinationMasterList(PatientMaster patient,
       Session dataSession) {
-    SimpleDateFormat sdf = new SimpleDateFormat("yyyyMMdd");
-    List<VaccinationMaster> vaccinationMasterList;
-    {
-      vaccinationMasterList = new ArrayList<>();
-      Query query = dataSession
-          .createQuery("from VaccinationMaster where patient = ? order by vaccinationReported asc");
-      query.setParameter(0, patient);
-      @SuppressWarnings("unchecked")
-      List<VaccinationMaster> vmList = query.list();
-      Map<String, VaccinationMaster> map = new HashMap<>();
-      for (VaccinationMaster vaccinationMaster : vmList) {
-        if (vaccinationMaster.getAdministeredDate() != null) {
-          String key = sdf.format(vaccinationMaster.getAdministeredDate());
-          if (!vaccinationMaster.getVaccineCvxCode().equals("")) {
-            key += key + vaccinationMaster.getVaccineCvxCode();
-            map.put(key, vaccinationMaster);
-          }
-        }
-      }
-      List<String> keyList = new ArrayList<>(map.keySet());
-      Collections.sort(keyList);
-      for (String key : keyList) {
-        vaccinationMasterList.add(map.get(key));
-      }
-
-    }
-    return vaccinationMasterList;
+    Query query = dataSession
+        .createQuery("from VaccinationMaster where patient = ? order by vaccinationReported asc");
+    query.setParameter(0, patient);
+    @SuppressWarnings("unchecked")
+    List<VaccinationMaster> vmList = query.list();
+    return VaccinationHistorySelector.select(vmList);
   }
 
   public void printQueryNK1(PatientReported patientReported, StringBuilder sb, CodeMap codeMap) {
