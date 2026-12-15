@@ -35,9 +35,10 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 
 /**
- * Does saving a second real dose of the same CVX on the same day, with the same filler order id
- * (ORC-3), overwrite the first dose instead of storing it? Runs against the in-memory H2 FHIR
- * store of this test's own Spring context; no external database is used.
+ * Two real doses of the same CVX on the same day in one message are both stored, even when they
+ * share the filler order id (ORC-3), while a later message that resubmits a dose still updates it.
+ * Runs against the in-memory H2 FHIR store of this test's own Spring context; no external database
+ * is used. Each test uses its own order ids because the store is shared by the tests.
  */
 @ExtendWith(SpringExtension.class)
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, classes = {Application.class}, properties =
@@ -101,28 +102,72 @@ class SameDaySameCvxSaveIT {
 		assertEquals(2, stored.size());
 	}
 
-	/**
-	 * Current behavior, recorded rather than endorsed: a second real dose of the same CVX on the
-	 * same day that reuses the filler order id (ORC-3) is saved by a conditional update on filler
-	 * identifier + CVX + day, so it is written onto the first dose's Immunization. The first dose
-	 * (LOT-A, left arm) is replaced by the second (LOT-B, right arm), and only one Immunization
-	 * remains. When this is fixed, the two doses should get different ids and both be stored.
-	 */
 	@Test
-	void secondSameDayDoseOfTheSameCvxReusingTheOrderIdCurrentlyOverwritesTheFirst() {
+	void twoSameDayDosesOfTheSameCvxInOneMessageThatShareTheOrderIdAreBothStored() {
 		String patientId = createPatient();
 		VaccinationReported first = dose(patientId, "SHARED-ORC", "08", "LOT-A", "LT");
 		VaccinationReported second = dose(patientId, "SHARED-ORC", "08", "LOT-B", "RT");
 
-		saveRequester.saveVaccinationReported(first);
-		String firstId = first.getVaccinationId();
-		saveRequester.saveVaccinationReported(second);
-		String secondId = second.getVaccinationId();
+		saveRequester.saveVaccinationReported(first, List.of());
+		saveRequester.saveVaccinationReported(second, List.of(first));
 
-		List<String> stored = storedForPatient(patientId);
-		System.out.println("SHARED ids: " + firstId + " / " + secondId + " stored=" + stored);
-		assertEquals(firstId, secondId, "current behavior: the second dose is written onto the first");
-		assertEquals(List.of(firstId + ":LOT-B:RT"), stored);
+		assertNotEquals(first.getVaccinationId(), second.getVaccinationId());
+		assertEquals(List.of(first.getVaccinationId() + ":LOT-A:LT", second.getVaccinationId() + ":LOT-B:RT"),
+			storedForPatient(patientId));
+	}
+
+	@Test
+	void aLaterMessageResubmittingTheSameDoseUpdatesItInsteadOfAddingOne() {
+		String patientId = createPatient();
+		VaccinationReported original = dose(patientId, "RESUBMIT-ORC", "08", "LOT-A", "LT");
+		saveRequester.saveVaccinationReported(original, List.of());
+
+		VaccinationReported corrected = dose(patientId, "RESUBMIT-ORC", "08", "LOT-A2", "LT");
+		saveRequester.saveVaccinationReported(corrected, List.of());
+
+		assertEquals(original.getVaccinationId(), corrected.getVaccinationId());
+		assertEquals(List.of(original.getVaccinationId() + ":LOT-A2:LT"), storedForPatient(patientId));
+	}
+
+	@Test
+	void resubmittingAMessageWithTwoSameDayDosesUpdatesBothAndAddsNone() {
+		String patientId = createPatient();
+		VaccinationReported first = dose(patientId, "TWICE-ORC", "08", "LOT-A", "LT");
+		VaccinationReported second = dose(patientId, "TWICE-ORC", "08", "LOT-B", "RT");
+		saveRequester.saveVaccinationReported(first, List.of());
+		saveRequester.saveVaccinationReported(second, List.of(first));
+
+		VaccinationReported firstAgain = dose(patientId, "TWICE-ORC", "08", "LOT-A2", "LT");
+		VaccinationReported secondAgain = dose(patientId, "TWICE-ORC", "08", "LOT-B2", "RT");
+		saveRequester.saveVaccinationReported(firstAgain, List.of());
+		saveRequester.saveVaccinationReported(secondAgain, List.of(firstAgain));
+
+		assertEquals(first.getVaccinationId(), firstAgain.getVaccinationId());
+		assertEquals(second.getVaccinationId(), secondAgain.getVaccinationId());
+		assertEquals(List.of(first.getVaccinationId() + ":LOT-A2:LT", second.getVaccinationId() + ":LOT-B2:RT"),
+			storedForPatient(patientId));
+	}
+
+	/**
+	 * Current behavior, recorded rather than endorsed: the save criteria (filler order id, CVX,
+	 * day) do not include the patient, so another patient's dose with the same order id, CVX and
+	 * day, saved in a later message, is written onto the first patient's Immunization.
+	 */
+	@Test
+	void anotherPatientsDoseWithTheSameOrderIdCvxAndDayCurrentlyTakesOverTheFirstPatientsDose() {
+		String firstPatientId = createPatient();
+		String otherPatientId = createPatient();
+		VaccinationReported firstPatientDose = dose(firstPatientId, "CROSS-ORC", "08", "LOT-A", "LT");
+		saveRequester.saveVaccinationReported(firstPatientDose, List.of());
+
+		VaccinationReported otherPatientDose = dose(otherPatientId, "CROSS-ORC", "08", "LOT-X", "RT");
+		saveRequester.saveVaccinationReported(otherPatientDose, List.of());
+
+		System.out.println("CROSS ids: " + firstPatientDose.getVaccinationId() + " / " + otherPatientDose.getVaccinationId()
+			+ " first=" + storedForPatient(firstPatientId) + " other=" + storedForPatient(otherPatientId));
+		assertEquals(firstPatientDose.getVaccinationId(), otherPatientDose.getVaccinationId());
+		assertEquals(List.of(), storedForPatient(firstPatientId));
+		assertEquals(List.of(otherPatientDose.getVaccinationId() + ":LOT-X:RT"), storedForPatient(otherPatientId));
 	}
 
 	/** "id:lot:site" for every Immunization of the patient in the tenant. */

@@ -16,6 +16,7 @@ import org.springframework.context.annotation.Conditional;
 import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.List;
 
 /**
@@ -95,8 +96,9 @@ public class FhirSaveRequesterR4 extends
 		return observationReported;
 	}
 
-	public VaccinationReported saveVaccinationReported(VaccinationReported vaccinationReported) {
-		VaccinationSavePlan plan = VaccinationSavePlan.forReported(vaccinationReported);
+	public VaccinationReported saveVaccinationReported(VaccinationReported vaccinationReported,
+			Collection<? extends IisVaccination> savedEarlierInMessage) {
+		VaccinationSavePlan plan = VaccinationSavePlan.forReported(vaccinationReported, savedEarlierInMessage);
 		Immunization immunization = (Immunization) mappingService.fhirResource(vaccinationReported);
 		if (plan.shouldClearId()) {
 			immunization.setId((String) null);
@@ -117,7 +119,7 @@ public class FhirSaveRequesterR4 extends
 				criteria.add(Immunization.DATE.exactly().day(plan.getAdministeredDate()));
 			}
 		}
-		MethodOutcome outcome = save(plan.isCreateOnly(), immunization, criteria.toArray(new ICriterion[0]));
+		MethodOutcome outcome = saveVaccination(immunization, plan, criteria.toArray(new ICriterion[0]));
 		if (outcome.getCreated() != null && outcome.getCreated()) {
 			vaccinationReported.setVaccinationId(outcome.getId().getIdPart());
 		} else if (outcome.getResource() != null && !outcome.getResource().isEmpty()) {

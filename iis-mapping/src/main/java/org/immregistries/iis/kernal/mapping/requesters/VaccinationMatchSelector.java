@@ -8,8 +8,10 @@ import org.immregistries.iis.kernal.model.VaccinationReported;
 
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Date;
 import java.util.HashSet;
+import java.util.Iterator;
 import java.util.List;
 import java.util.Set;
 
@@ -18,7 +20,8 @@ import java.util.Set;
  * source immunizations that are not already represented so a
  * just-accepted VXU history is visible before (or without) golden
  * records. Distinct vaccines are not collapsed just because they
- * share an order identifier.
+ * share an order identifier, and two source Immunizations are two doses
+ * even when they share order id, CVX and day.
  */
 public final class VaccinationMatchSelector {
 	private VaccinationMatchSelector() {
@@ -26,21 +29,26 @@ public final class VaccinationMatchSelector {
 
 	/**
 	 * Goldens first, then source vaccinations that are not already
-	 * represented by a golden with the same FHIR id or the same
-	 * identifier+CVX+administration-date key.
+	 * represented. A golden represents a source with the same FHIR id, or
+	 * one source with the same identifier+CVX+administration-date key; it
+	 * cannot stand in for a second same-day dose. Sources never hide each
+	 * other unless they are the same FHIR resource.
 	 */
 	public static List<VaccinationMaster> mergePreferGolden(List<VaccinationMaster> goldens,
 			List<VaccinationMaster> sources) {
 		List<VaccinationMaster> result = new ArrayList<>();
 		Set<String> seenIds = new HashSet<>();
-		Set<String> seenKeys = new HashSet<>();
+		List<Set<String>> unclaimedGoldenKeys = new ArrayList<>();
 		if (goldens != null) {
 			for (VaccinationMaster golden : goldens) {
 				if (golden == null) {
 					continue;
 				}
 				result.add(golden);
-				remember(golden, seenIds, seenKeys);
+				if (StringUtils.isNotBlank(golden.getVaccinationId())) {
+					seenIds.add(golden.getVaccinationId());
+				}
+				unclaimedGoldenKeys.add(identityKeys(golden));
 			}
 		}
 		if (sources != null) {
@@ -48,14 +56,28 @@ public final class VaccinationMatchSelector {
 				if (source == null) {
 					continue;
 				}
-				if (alreadyRepresented(source, seenIds, seenKeys)) {
+				if (StringUtils.isNotBlank(source.getVaccinationId()) && !seenIds.add(source.getVaccinationId())) {
+					continue;
+				}
+				if (claimGolden(source, unclaimedGoldenKeys)) {
 					continue;
 				}
 				result.add(source);
-				remember(source, seenIds, seenKeys);
 			}
 		}
 		return result;
+	}
+
+	/** Uses up the first unclaimed golden with a key of the source; false if none. */
+	private static boolean claimGolden(IisVaccination source, List<Set<String>> unclaimedGoldenKeys) {
+		Set<String> keys = identityKeys(source);
+		for (Iterator<Set<String>> goldenKeys = unclaimedGoldenKeys.iterator(); goldenKeys.hasNext(); ) {
+			if (!Collections.disjoint(goldenKeys.next(), keys)) {
+				goldenKeys.remove();
+				return true;
+			}
+		}
+		return false;
 	}
 
 	public static VaccinationMaster asMaster(IisVaccination vaccination) {
@@ -102,31 +124,6 @@ public final class VaccinationMatchSelector {
 		to.setEnteredBy(from.getEnteredBy());
 		to.setOrderingProvider(from.getOrderingProvider());
 		to.setAdministeringProvider(from.getAdministeringProvider());
-	}
-
-	public static boolean alreadyRepresented(IisVaccination vaccination, Set<String> seenIds, Set<String> seenKeys) {
-		if (vaccination == null) {
-			return false;
-		}
-		if (StringUtils.isNotBlank(vaccination.getVaccinationId()) && seenIds.contains(vaccination.getVaccinationId())) {
-			return true;
-		}
-		for (String key : identityKeys(vaccination)) {
-			if (seenKeys.contains(key)) {
-				return true;
-			}
-		}
-		return false;
-	}
-
-	public static void remember(IisVaccination vaccination, Set<String> seenIds, Set<String> seenKeys) {
-		if (vaccination == null) {
-			return;
-		}
-		if (StringUtils.isNotBlank(vaccination.getVaccinationId())) {
-			seenIds.add(vaccination.getVaccinationId());
-		}
-		seenKeys.addAll(identityKeys(vaccination));
 	}
 
 	/**

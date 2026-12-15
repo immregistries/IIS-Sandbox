@@ -3,15 +3,21 @@ package org.immregistries.iis.kernal.mapping.requesters;
 import ca.uhn.fhir.context.FhirContext;
 import ca.uhn.fhir.jpa.api.dao.DaoRegistry;
 import ca.uhn.fhir.jpa.api.dao.IFhirResourceDao;
+import ca.uhn.fhir.jpa.searchparam.MatchUrlService;
+import ca.uhn.fhir.jpa.searchparam.SearchParameterMap;
 import ca.uhn.fhir.rest.api.MethodOutcome;
 import ca.uhn.fhir.rest.gclient.ICriterion;
 import ca.uhn.fhir.rest.server.exceptions.InvalidRequestException;
 import org.apache.commons.lang3.StringUtils;
 import org.hl7.fhir.instance.model.api.IAnyResource;
+import org.hl7.fhir.instance.model.api.IBaseResource;
 import org.immregistries.iis.kernal.security.RequestTenantUtil;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
+
+import java.util.ArrayList;
+import java.util.List;
 
 @SuppressWarnings("rawtypes")
 public abstract class FhirSaveRequester<Patient extends IAnyResource, Immunization extends IAnyResource, Location extends IAnyResource, Practitioner extends IAnyResource, Observation extends IAnyResource, Person extends IAnyResource, Organization extends IAnyResource, RelatedPerson extends IAnyResource>
@@ -31,6 +37,8 @@ public abstract class FhirSaveRequester<Patient extends IAnyResource, Immunizati
 	private DaoRegistry daoRegistry;
 	@Autowired
 	private RequestTenantUtil requestTenantUtil;
+	@Autowired
+	private MatchUrlService matchUrlService;
 
 
 	/**
@@ -66,6 +74,39 @@ public abstract class FhirSaveRequester<Patient extends IAnyResource, Immunizati
 		}
 		clearBlankId(resource);
 		return dao.create(resource, requestTenantUtil.requestDetailsWithPartitionName());
+	}
+
+	/**
+	 * Saves an Immunization by its identifier criteria. Updates the oldest matching
+	 * source Immunization the plan allows (never one written earlier in the same
+	 * message) or creates a new one. A plain conditional update cannot skip those,
+	 * and it fails once two Immunizations share the criteria.
+	 */
+	protected MethodOutcome saveVaccination(IAnyResource immunization, VaccinationSavePlan plan, ICriterion... where) {
+		String params = FhirRequesterUtil.stringCriterionList(fhirContext, where);
+		if (!plan.hasIdentifierCriteria() || StringUtils.isBlank(params)) {
+			return save(plan.isCreateOnly(), immunization, where);
+		}
+		IFhirResourceDao dao = daoRegistry.getResourceDao(immunization);
+		List<String> matchingIds = new ArrayList<>();
+		try {
+			SearchParameterMap map = matchUrlService.translateMatchUrl(
+				fhirContext.getResourceType(immunization) + "?" + params + "&" + NOT_GOLDEN_CRITERION,
+				fhirContext.getResourceDefinition(immunization));
+			map.setLoadSynchronous(true);
+			for (Object match : dao.search(map, requestTenantUtil.requestDetailsWithPartitionName()).getAllResources()) {
+				matchingIds.add(((IBaseResource) match).getIdElement().getIdPart());
+			}
+		} catch (InvalidRequestException invalidRequestException) {
+			// As in save(): criteria HAPI cannot run fall back to a new Immunization.
+		}
+		String targetId = plan.chooseUpdateTarget(matchingIds);
+		if (targetId == null) {
+			immunization.setId((String) null);
+			return dao.create(immunization, requestTenantUtil.requestDetailsWithPartitionName());
+		}
+		immunization.setId(targetId);
+		return dao.update(immunization, requestTenantUtil.requestDetailsWithPartitionName());
 	}
 
 	private static boolean hasResourceId(IAnyResource resource) {
