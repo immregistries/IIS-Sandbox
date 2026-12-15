@@ -3,6 +3,9 @@ package org.immregistries.iis.kernal.logic.recommendations;
 import ca.uhn.fhir.jpa.searchparam.SearchParameterMap;
 import ca.uhn.fhir.jpa.starter.annotations.OnR5Condition;
 import ca.uhn.fhir.rest.param.ReferenceParam;
+import ca.uhn.fhir.rest.server.exceptions.BaseServerResponseException;
+import ca.uhn.fhir.rest.server.exceptions.InternalErrorException;
+import ca.uhn.fhir.rest.server.exceptions.UnclassifiedServerFailureException;
 import org.hl7.fhir.r5.model.ImmunizationEvaluation;
 import org.hl7.fhir.r5.model.ImmunizationRecommendation;
 import org.hl7.fhir.r5.model.Parameters;
@@ -47,7 +50,51 @@ public class CdsQueryServiceR5 extends CdsQueryService<ImmunizationRecommendatio
 
 	public Parameters queryCds(Tenant tenant, Date date, IisPatient iisPatient,
 																	 List<? extends IisVaccination> iisVaccinationList) {
-		CdsForecastResult cdsForecastResult = forecast(iisPatient, iisVaccinationList, tenant, date);
+		return buildParameters(forecast(iisPatient, iisVaccinationList, tenant, date), tenant, date, iisPatient,
+			iisVaccinationList);
+	}
+
+	/**
+	 * Forecast for the $immds-forecast operation. Unlike {@link #queryCds}, it never answers with a recommendation when
+	 * the CDS engine could not be reached or returned an error: it throws a server exception whose body is an
+	 * OperationOutcome (HTTP 503 for an unavailable engine, 500 for any other failure).
+	 */
+	public Parameters queryCdsOrFail(Tenant tenant, Date date, IisPatient iisPatient,
+																	 List<? extends IisVaccination> iisVaccinationList) {
+		try {
+			CdsForecastResult cdsForecastResult = forecast(iisPatient, iisVaccinationList, tenant, date);
+			if (cdsForecastResult.isEngineUnavailable()) {
+				String diagnostics = cdsForecastResult.unavailableNoticeText()
+					+ ". No recommendation or evaluation was produced.";
+				logger.error("$immds-forecast not answered: {}", diagnostics);
+				throw new UnclassifiedServerFailureException(503, diagnostics,
+					errorOutcome(OperationOutcome.IssueType.TRANSIENT, diagnostics));
+			}
+			return buildParameters(cdsForecastResult, tenant, date, iisPatient, iisVaccinationList);
+		} catch (BaseServerResponseException e) {
+			throw e;
+		} catch (Exception e) {
+			logger.error("$immds-forecast failed", e);
+			String diagnostics = "The forecast could not be produced because of an unexpected error ("
+				+ e.getClass().getSimpleName() + "). No recommendation or evaluation was produced.";
+			throw new InternalErrorException(diagnostics, errorOutcome(OperationOutcome.IssueType.EXCEPTION, diagnostics));
+		}
+	}
+
+	/**
+	 * Error OperationOutcome used as the body of a failed $immds-forecast response.
+	 */
+	public static OperationOutcome errorOutcome(OperationOutcome.IssueType code, String diagnostics) {
+		OperationOutcome outcome = new OperationOutcome();
+		outcome.addIssue()
+			.setSeverity(OperationOutcome.IssueSeverity.ERROR)
+			.setCode(code)
+			.setDiagnostics(diagnostics);
+		return outcome;
+	}
+
+	private Parameters buildParameters(CdsForecastResult cdsForecastResult, Tenant tenant, Date date,
+																		 IisPatient iisPatient, List<? extends IisVaccination> iisVaccinationList) {
 		boolean engineUnavailable = cdsForecastResult.isEngineUnavailable();
 		// An unavailable engine gives an empty recommendation (never a sample), plus an OperationOutcome saying why.
 		List<ForecastActual> forecastActualList = engineUnavailable ? List.of() : cdsForecastResult.getForecastActualList();
