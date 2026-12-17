@@ -5,7 +5,9 @@ with the v0.3 message format. Every statement below is based on the code in thos
 
 ## The short answer
 
-**No forecasting engine looks at the extra conditions.** When a risk-based query (QBP Z45) comes in, the IIS Sandbox does not call any forecaster, neither LoneStar nor ICE. It looks up each condition code in a small hard-coded table and returns the canned recommendation for that code. Nothing about the patient changes the answer: not age, not sex, not shot history.
+Ordinary forecast queries (QBP Z44) are answered by StepIntoCDSi (`https://informatics.immregistries.org/step/forecast`) unless the organization name carries the `LoneStar` or `Ice` flavor.
+
+**No forecasting engine looks at the extra conditions.** When a risk-based query (QBP Z45) comes in, the IIS Sandbox does not call any forecaster (StepIntoCDSi, LoneStar or ICE). It looks up each condition code in a small hard-coded table and returns the canned recommendation for that code. Nothing about the patient changes the answer: not age, not sex, not shot history.
 
 What *is* real:
 - The message plumbing. The demo receives a Z45 query, finds the patient with the IIS Sandbox's normal matching, reads the condition OBX segments, classifies each condition into one of four dispositions, and builds a well-formed RSP (Z42 or Z33) with warnings for codes it does not know or does not use.
@@ -47,7 +49,7 @@ IIS Sandbox (`rb-demo`):
   - `isCodeSystemOk`: 99CDS, 99CDC, or empty.
 - `src/main/java/org/immregistries/iis/kernal/logic/rb/ContextualConditionParser.java`: reads the OBX segments after the QPD.
 - `src/main/java/org/immregistries/iis/kernal/logic/IncomingMessageHandler.java`, `buildRSP`:
-  - `riskBased` turns off `sendBackForecast`, so `doForecast` (LoneStar/ICE) and the dose evaluation are skipped.
+  - `riskBased` turns off `sendBackForecast`, so `doForecast` (StepIntoCDSi by default, LoneStar or ICE by flavor) and the dose evaluation are skipped.
   - Z42/Z33 selection.
   - `recordMessageReceived` logs the full query.
 - `src/main/java/org/immregistries/iis/kernal/servlet/VciServlet.java`: the hard-coded `iss` and "Generate JWS (not implemented)".
