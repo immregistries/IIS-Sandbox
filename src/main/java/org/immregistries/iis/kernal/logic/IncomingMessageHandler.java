@@ -39,6 +39,8 @@ import org.immregistries.iis.kernal.model.VaccinationReported;
 import org.immregistries.iis.kernal.logic.rb.ContextualCondition;
 import org.immregistries.iis.kernal.logic.rb.ContextualConditionParser;
 import org.immregistries.iis.kernal.logic.rb.RiskBasedForecast;
+import org.immregistries.iis.kernal.logic.step.StepForecastConnector;
+import org.immregistries.iis.kernal.logic.step.StepSoftware;
 import org.immregistries.smm.tester.manager.HL7Reader;
 import org.immregistries.vfa.connect.ConnectFactory;
 import org.immregistries.vfa.connect.ConnectorInterface;
@@ -2165,20 +2167,39 @@ public class IncomingMessageHandler {
         .getForecastActualList();
   }
 
+  static final String STEP_FORECAST_URL = "https://informatics.immregistries.org/step/forecast";
+  static final String LONESTAR_FORECAST_URL = "https://informatics.immregistries.org/lonestar/forecast";
+  static final String ICE_FORECAST_URL =
+      "https://informatics.immregistries.org/opencds-decision-support-service/evaluate";
+
   /**
-   * The forecast engine to call for an organization: LoneStar, or ICE for an organization with the
-   * ICE flavor. Separate from {@link #forecast} so a test can point it at a local engine.
+   * The forecast engine to call for an organization. StepIntoCDSi is the default. LoneStar is used
+   * only when the organization name carries the LoneStar flavor, and ICE only when it carries the
+   * Ice flavor; Ice wins when both are present. The Step flavor is accepted but not needed.
+   * Separate from {@link #forecast} so a test can point it at a local engine.
    */
   protected Software forecastSoftware(Set<ProcessingFlavor> processingFlavorSet) {
-    Software software = new Software();
-    software.setServiceUrl("https://informatics.immregistries.org/lonestar/forecast");
-    software.setService(Service.LSVF);
     if (processingFlavorSet.contains(ProcessingFlavor.ICE)) {
-      software.setServiceUrl(
-          "https://informatics.immregistries.org/opencds-decision-support-service/evaluate");
+      Software software = new Software();
+      software.setServiceUrl(ICE_FORECAST_URL);
       software.setService(Service.ICE);
+      return software;
     }
-    return software;
+    if (processingFlavorSet.contains(ProcessingFlavor.LONESTAR)) {
+      Software software = new Software();
+      software.setServiceUrl(LONESTAR_FORECAST_URL);
+      software.setService(Service.LSVF);
+      return software;
+    }
+    return new StepSoftware(STEP_FORECAST_URL);
+  }
+
+  /** The connector for an engine: the StepIntoCDSi adapter, or the forecast connector library. */
+  static ConnectorInterface forecastConnector(Software software) throws Exception {
+    if (software instanceof StepSoftware) {
+      return new StepForecastConnector(software.getServiceUrl());
+    }
+    return ConnectFactory.createConnecter(software, VaccineGroup.getForecastItemList());
   }
 
   /**
@@ -2246,8 +2267,7 @@ public class IncomingMessageHandler {
       Software software = forecastSoftware(processingFlavorSet);
       engineUrl = software.getServiceUrl();
 
-      ConnectorInterface connector =
-          ConnectFactory.createConnecter(software, VaccineGroup.getForecastItemList());
+      ConnectorInterface connector = forecastConnector(software);
       connector.setLogText(false);
       SoftwareResult softwareResult = new SoftwareResult();
       List<ForecastActual> forecastActualList = connector.queryForForecast(testCase, softwareResult);

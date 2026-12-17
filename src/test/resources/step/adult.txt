@@ -1,0 +1,33 @@
+Step Into Clinical Decision Support for Immunizations version 5.3.3
+
+VACCINATIONS RECOMMENDED 12/10/2026
+Forecasting Zoster status due dose 2 due 02/26/2025 valid 01/29/2025 overdue 08/28/2025 finished 01/01/2200
+Forecasting HepB status due dose 1 due 03/01/1956 valid 03/01/1956 overdue 03/28/1956 finished 01/01/2200
+Forecasting COVID-19 status due dose 1 due 08/27/2025 valid 08/27/2025 
+Forecasting Varicella status due dose 1 due 03/01/1957 valid 03/01/1957 overdue 07/28/1957 finished 01/01/2200
+Forecasting Pertussis status due dose 7 due 01/01/2020 valid 01/01/2020 overdue 01/01/2020 finished 01/01/2200
+Forecasting Influenza status due dose 2 due 10/29/2026 valid 10/29/2026 
+
+VACCINATIONS RECOMMENDED AFTER 12/10/2026
+Forecasting RSV status due later dose 1 due 03/01/2031 valid 03/01/2031 
+
+VACCINATIONS COMPLETE OR NOT RECOMMENDED 12/10/2026
+Forecasting Meningococcal B status Aged Out
+Forecasting Meningococcal status Aged Out
+Forecasting Polio status Aged Out
+Forecasting HepA status Aged Out
+Forecasting HPV status Aged Out
+Forecasting Pneumococcal status Complete
+Forecasting Hib status Aged Out
+Forecasting Rotavirus status Aged Out
+Forecasting MMR status Immune
+
+IMMUNIZATION EVALUATION
+Vaccination #1: zoster recombinant given 01/01/2025 is a valid Zoster dose 1
+Vaccination #2: Pneumococcal conjugate PCV 20 given 01/01/2024 is a not valid Pneumococcal dose 1
+Vaccination #2: Pneumococcal conjugate PCV 20 given 01/01/2024 is a valid Pneumococcal dose 1
+Vaccination #3: Td (adult) preservative free given 01/01/2020 is a valid Diphtheria dose 7
+Vaccination #4: Influenza, split virus, quadrivalent, PF given 10/01/2026 is a valid Influenza dose 2
+Vaccination #3: Td (adult) preservative free given 01/01/2020 is a valid Tetanus dose 8
+
+Forecast generated 12/10/2026 using knowledge base USA-CDC-CDSI v4.65.
