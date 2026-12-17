@@ -23,6 +23,7 @@ public final class IisRestPath {
 	public static final String REST_USER_PATH = BasePath.REST_PATH + BasePath.USER_PATH;
 	public static final String REST_ADMIN_PATH = BasePath.REST_PATH + BasePath.ADMIN_PATH;
 	public static final String REST_ADMIN_USERS_PATH = REST_ADMIN_PATH + BasePath.USERS_PATH;
+	public static final String REST_ADMIN_MDM_PATH = REST_ADMIN_PATH + BasePath.MDM_PATH;
 
 
 
@@ -68,6 +69,7 @@ public final class IisRestPath {
 		public static final String USER_KEY = "user";
 		public static final String USERS_KEY = "users";
 		public static final String ADMIN_KEY = "admin";
+		public static final String MDM_KEY = "mdm";
 		public static final String ME_KEY = "me";
 		public static final String PASSWORD_KEY = "password";
 		public static final String EMAIL_KEY = "email";
@@ -164,6 +166,7 @@ public final class IisRestPath {
 		public static final String USER_PATH = "/" + Key.USER_KEY;
 		public static final String USERS_PATH = "/" + Key.USERS_KEY;
 		public static final String ADMIN_PATH = "/" + Key.ADMIN_KEY;
+		public static final String MDM_PATH = "/" + Key.MDM_KEY;
 		public static final String ME_PATH = "/" + Key.ME_KEY;
 		public static final String PASSWORD_PATH = "/" + Key.PASSWORD_KEY;
 		public static final String EMAIL_PATH = "/" + Key.EMAIL_KEY;
