@@ -2,12 +2,15 @@ package org.immregistries.iis.kernal.logic;
 
 import java.math.BigDecimal;
 import java.text.ParseException;
+import java.util.Calendar;
 import java.util.Date;
 import java.util.List;
 import org.hibernate.Query;
 import org.hibernate.Session;
 
 import org.hl7.fhir.r4.model.Address;
+import org.hl7.fhir.r4.model.CodeableConcept;
+import org.hl7.fhir.r4.model.Coding;
 import org.hl7.fhir.r4.model.Extension;
 import org.hl7.fhir.r4.model.Immunization;
 import org.hl7.fhir.r4.model.Location;
@@ -25,6 +28,49 @@ import org.immregistries.vaccination_deduplication.reference.ImmunizationSource;
 import ca.uhn.fhir.rest.api.server.RequestDetails;
 
 public class ImmunizationHandler {
+
+  static final String CVX_SYSTEM = "http://hl7.org/fhir/sid/cvx";
+  static final String CVX_OID = "urn:oid:2.16.840.1.113883.12.292";
+
+  /**
+   * Returns the CVX code of a vaccine CodeableConcept: the code of the coding in the CVX
+   * system when there is one, otherwise the first coding that has a code. Returns an empty
+   * string when the concept has no coded value.
+   */
+  public static String cvxCodeOf(CodeableConcept vaccineCode) {
+    if (vaccineCode == null) {
+      return "";
+    }
+    String fallback = "";
+    for (Coding coding : vaccineCode.getCoding()) {
+      String code = coding.getCode();
+      if (code == null || code.trim().isEmpty()) {
+        continue;
+      }
+      String system = coding.getSystem();
+      if (CVX_SYSTEM.equals(system) || CVX_OID.equals(system)) {
+        return code.trim();
+      }
+      if (fallback.isEmpty()) {
+        fallback = code.trim();
+      }
+    }
+    return fallback;
+  }
+
+  /** The calendar day (local midnight) of a date, or null. */
+  static Date dayOf(Date date) {
+    if (date == null) {
+      return null;
+    }
+    Calendar calendar = Calendar.getInstance();
+    calendar.setTime(date);
+    calendar.set(Calendar.HOUR_OF_DAY, 0);
+    calendar.set(Calendar.MINUTE, 0);
+    calendar.set(Calendar.SECOND, 0);
+    calendar.set(Calendar.MILLISECOND, 0);
+    return calendar.getTime();
+  }
 
   /**
    * This method set the patientReported information based on the patient information
@@ -69,7 +115,7 @@ public class ImmunizationHandler {
 
     //vaccinationReported.setActionCode();
     vaccinationReported.setRefusalReasonCode(i.getReasonCodeFirstRep().getText());
-    vaccinationReported.setVaccineCvxCode(i.getVaccineCode().getCodingFirstRep().getCode());
+    vaccinationReported.setVaccineCvxCode(cvxCodeOf(i.getVaccineCode()));
   }
 
   /**
@@ -80,7 +126,7 @@ public class ImmunizationHandler {
   public static void vaccinationMasterFromFhirImmunization(VaccinationMaster vaccinationMaster,
       Immunization i) {
     vaccinationMaster.setAdministeredDate(i.getOccurrenceDateTimeType().getValue());
-    vaccinationMaster.setVaccineCvxCode(i.getVaccineCode().getCodingFirstRep().getCode());
+    vaccinationMaster.setVaccineCvxCode(cvxCodeOf(i.getVaccineCode()));
   }
 
   /**
@@ -93,7 +139,9 @@ public class ImmunizationHandler {
     orgLocation.setOrgFacilityCode(l.getId()); //TODO create an external identifier or change the usage of the name
     orgLocation.setOrgFacilityName(l.getName());
     //orgLocation.setLocationType(l.getTypeFirstRep());
-    orgLocation.setAddressCity(l.getAddress().getLine().get(0).getValueNotNull());
+    if (!l.getAddress().getLine().isEmpty()) {
+      orgLocation.setAddressLine1(l.getAddress().getLine().get(0).getValueNotNull());
+    }
     if (l.getAddress().getLine().size() > 1) {
       orgLocation.setAddressLine2(l.getAddress().getLine().get(1).getValueNotNull());
     }
@@ -164,46 +212,72 @@ public class ImmunizationHandler {
    */
 
   public static VaccinationMaster findMatch(Session dataSession, PatientReported patientReported, Immunization immunization) throws ParseException {
-    VaccinationMaster vm = null;
-    Deterministic comparer = new Deterministic();
-    ComparisonResult comparison;
-    org.immregistries.vaccination_deduplication.Immunization i1;
-    org.immregistries.vaccination_deduplication.Immunization i2;
+    Query query = dataSession.createQuery(
+        "from VaccinationReported where patientReported = ?");
+    query.setParameter(0, patientReported);
+    @SuppressWarnings("unchecked")
+    List<VaccinationReported> vaccinationReportedList = query.list();
+    return findMatch(vaccinationReportedList, immunization);
+  }
 
-    i1 = new org.immregistries.vaccination_deduplication.Immunization();
-    i1.setCVX(immunization.getVaccineCode().toString());
-    //i1.setDate(String.valueOf(immunization.getOccurrenceDateTimeType()));
-    i1.setLotNumber(immunization.getLotNumber());
-    if (immunization.getPrimarySource()){
-      i1.setSource(ImmunizationSource.SOURCE);
-    }else {
-      i1.setSource(ImmunizationSource.HISTORICAL);
+  /**
+   * Compares the immunization with the patient's already reported vaccinations, by CVX code,
+   * administration day and lot number (deterministic deduplication).
+   * @return the vaccinationMaster of the first equal vaccination, null if none matches or the
+   *     immunization has no administration date
+   */
+  public static VaccinationMaster findMatch(List<VaccinationReported> vaccinationReportedList,
+      Immunization immunization) {
+    Date administeredDay = null;
+    if (immunization.hasOccurrenceDateTimeType()) {
+      administeredDay = dayOf(immunization.getOccurrenceDateTimeType().getValue());
     }
+    if (administeredDay == null || vaccinationReportedList == null) {
+      return null;
+    }
+    ImmunizationSource incomingSource =
+        immunization.getPrimarySource() ? ImmunizationSource.SOURCE : ImmunizationSource.HISTORICAL;
 
-    {
-      Query query = dataSession.createQuery(
-          "from VaccinationReported where patientReported = ?");
-      query.setParameter(0, patientReported);
-      @SuppressWarnings("unchecked")
-      List<VaccinationReported> vaccinationReportedList = query.list();
+    org.immregistries.vaccination_deduplication.Immunization i1 =
+        new org.immregistries.vaccination_deduplication.Immunization();
+    i1.setCVX(cvxCodeOf(immunization.getVaccineCode()));
+    i1.setDate(administeredDay);
+    i1.setLotNumber(immunization.getLotNumber());
+    i1.setSource(incomingSource);
 
-      for (VaccinationReported vaccinationReported : vaccinationReportedList){
-        i2 = new org.immregistries.vaccination_deduplication.Immunization();
-        i2.setCVX(vaccinationReported.getVaccineCvxCode());
-        i2.setDate(vaccinationReported.getAdministeredDate());
-        i2.setLotNumber(vaccinationReported.getLotnumber());
-        if (immunization.getPrimarySource()){
-          i2.setSource(ImmunizationSource.SOURCE);
-        }else {
-          i2.setSource(ImmunizationSource.HISTORICAL);
-        }
-        comparison = comparer.compare(i1,i2);
-        if (comparison.equals(ComparisonResult.EQUAL)) {
-          return vaccinationReported.getVaccination();
-        }
+    Deterministic comparer = new Deterministic();
+    for (VaccinationReported vaccinationReported : vaccinationReportedList) {
+      Date reportedDay = dayOf(vaccinationReported.getAdministeredDate());
+      if (reportedDay == null) {
+        continue;
+      }
+      org.immregistries.vaccination_deduplication.Immunization i2 =
+          new org.immregistries.vaccination_deduplication.Immunization();
+      i2.setCVX(vaccinationReported.getVaccineCvxCode());
+      i2.setDate(reportedDay);
+      i2.setLotNumber(vaccinationReported.getLotnumber());
+      i2.setSource(sourceOf(vaccinationReported, incomingSource));
+      if (ComparisonResult.EQUAL.equals(comparer.compare(i1, i2))) {
+        return vaccinationReported.getVaccination();
       }
     }
-    return vm;
+    return null;
+  }
+
+  /**
+   * HL7 RXA-9 information source of a stored vaccination ("00" new, "01" historical). Rows saved
+   * from FHIR do not record it, so those fall back to the incoming immunization's source.
+   */
+  static ImmunizationSource sourceOf(VaccinationReported vaccinationReported,
+      ImmunizationSource fallback) {
+    String informationSource = vaccinationReported.getInformationSource();
+    if ("00".equals(informationSource)) {
+      return ImmunizationSource.SOURCE;
+    }
+    if (informationSource != null && informationSource.startsWith("01")) {
+      return ImmunizationSource.HISTORICAL;
+    }
+    return fallback;
   }
 
 }
