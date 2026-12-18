@@ -53,7 +53,8 @@ public class RiskBasedForecast {
   }
 
   /** 99CDC is accepted too, because the draft uses both spellings. */
-  private static boolean isCodeSystemOk(ContextualCondition condition) {
+  /** 99CDS, 99CDC or an empty code system. */
+  public static boolean isCodeSystemOk(ContextualCondition condition) {
     String system = condition.getCodeSystem();
     return system.equals("") || system.equals(ContextualCondition.CODE_SYSTEM)
         || system.equals("99CDC");

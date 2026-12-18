@@ -39,7 +39,9 @@ import org.immregistries.iis.kernal.model.VaccinationReported;
 import org.immregistries.iis.kernal.logic.rb.ContextualCondition;
 import org.immregistries.iis.kernal.logic.rb.ContextualConditionParser;
 import org.immregistries.iis.kernal.logic.rb.RiskBasedForecast;
+import org.immregistries.iis.kernal.logic.rb.RiskBasedStepObservations;
 import org.immregistries.iis.kernal.logic.step.StepForecastConnector;
+import org.immregistries.iis.kernal.logic.step.StepObservation;
 import org.immregistries.iis.kernal.logic.step.StepSoftware;
 import org.immregistries.smm.tester.manager.HL7Reader;
 import org.immregistries.vfa.connect.ConnectFactory;
@@ -1238,9 +1240,11 @@ public class IncomingMessageHandler {
     List<RiskBasedForecast.Recommendation> riskBasedRecommendations =
         new ArrayList<RiskBasedForecast.Recommendation>();
     Date riskBasedToday = new Date();
+    RiskBasedStepObservations.Split riskBasedSplit = null;
     if (riskBased) {
       contextualConditions = ContextualConditionParser.parse(reader);
-      riskBasedRecommendations = RiskBasedForecast.build(contextualConditions, riskBasedToday);
+      riskBasedSplit = RiskBasedStepObservations.split(contextualConditions);
+      // The scripted rows and their ERRs are decided after StepIntoCDSi has answered (see below).
       reader.resetPostion();
       reader.advanceToSegment("MSH");
     }
@@ -1301,8 +1305,9 @@ public class IncomingMessageHandler {
         profileId = RSP_Z32_MATCH;
         categoryResponse = "Match";
       } else if (riskBased) {
-        // scripted risk-based forecast replaces the forecaster call
-        sendBackForecast = false;
+        // StepIntoCDSi answers the forecast and the dose evaluation, with the conditions it
+        // understands sent as observations; the scripted table answers the other conditions
+        sendBackForecast = true;
         profileId = RSP_Z42_MATCH_WITH_FORECAST;
         categoryResponse = "Match";
       } else if (profileIdSubmitted.equals(QBP_Z44)) {
@@ -1348,10 +1353,26 @@ public class IncomingMessageHandler {
         }
       }
       if (sendBackForecast) {
-        forecastQueryResult =
-            forecast(patient, patientReported, codeMap, vaccinationMasterList, orgAccess);
+        if (riskBased) {
+          forecastQueryResult = forecastWithStep(patient, patientReported, codeMap,
+              vaccinationMasterList, riskBasedSplit.getStepObservations());
+        } else {
+          forecastQueryResult =
+              forecast(patient, patientReported, codeMap, vaccinationMasterList, orgAccess);
+        }
         forecastActualList = forecastQueryResult.getForecastActualList();
       }
+    }
+    // Conditions StepIntoCDSi was sent are answered by Step. The scripted table answers the rest,
+    // and answers every condition when Step could not be called (an informational ERR 207 then says
+    // the evaluation and forecast are missing) or when there is no matched patient.
+    List<ContextualCondition> scriptedConditions = contextualConditions;
+    if (riskBased) {
+      boolean stepAnswered = forecastQueryResult != null && !forecastQueryResult.isUnavailable();
+      if (stepAnswered) {
+        scriptedConditions = riskBasedSplit.getScripted();
+      }
+      riskBasedRecommendations = RiskBasedForecast.build(scriptedConditions, riskBasedToday);
     }
     {
       String sendersUniqueId = reader.getValue(10);
@@ -1369,7 +1390,7 @@ public class IncomingMessageHandler {
       if (riskBased) {
         // one warning per contextual condition that is not recognized or not considered, the
         // query is not rejected
-        sb.append(RiskBasedForecast.writeErrors(contextualConditions, riskBasedRecommendations));
+        sb.append(RiskBasedForecast.writeErrors(scriptedConditions, riskBasedRecommendations));
       }
     }
     String profileName = "Request a Complete Immunization History";
@@ -2224,6 +2245,21 @@ public class IncomingMessageHandler {
   }
 
   /**
+   * Calls StepIntoCDSi for a risk-based query (Z45), sending the given observations. Step is used
+   * whatever engine flavor the organization carries, because the observations are Step parameters.
+   * The URL is the one {@link #forecastSoftware} gives for Step, so a test can point it elsewhere.
+   */
+  protected ForecastQueryResult forecastWithStep(PatientMaster patient,
+      PatientReported patientReported, CodeMap codeMap,
+      List<VaccinationMaster> vaccinationMasterList, List<StepObservation> observations) {
+    Software step = forecastSoftware(Collections.<ProcessingFlavor>emptySet());
+    if (!(step instanceof StepSoftware)) {
+      step = new StepSoftware(STEP_FORECAST_URL);
+    }
+    return forecast(patient, patientReported, codeMap, vaccinationMasterList, step, observations);
+  }
+
+  /**
    * Calls the forecast engine and reports whether it answered. A failed call (the engine is
    * unreachable, rejects a dose it does not know, or answers with an error) is reported as
    * unavailable instead of a forecast that leaves out a dose.
@@ -2231,6 +2267,13 @@ public class IncomingMessageHandler {
   public ForecastQueryResult forecast(PatientMaster patient, PatientReported patientReported,
       CodeMap codeMap, List<VaccinationMaster> vaccinationMasterList, OrgAccess orgAccess) {
     Set<ProcessingFlavor> processingFlavorSet = orgAccess.getOrg().getProcessingFlavorSet();
+    return forecast(patient, patientReported, codeMap, vaccinationMasterList,
+        forecastSoftware(processingFlavorSet), null);
+  }
+
+  private ForecastQueryResult forecast(PatientMaster patient, PatientReported patientReported,
+      CodeMap codeMap, List<VaccinationMaster> vaccinationMasterList, Software software,
+      List<StepObservation> observations) {
     String engineUrl = null;
     try {
       TestCase testCase = new TestCase();
@@ -2264,13 +2307,18 @@ public class IncomingMessageHandler {
         }
       }
       testCase.setTestEventList(testEventList);
-      Software software = forecastSoftware(processingFlavorSet);
       engineUrl = software.getServiceUrl();
 
       ConnectorInterface connector = forecastConnector(software);
       connector.setLogText(false);
       SoftwareResult softwareResult = new SoftwareResult();
-      List<ForecastActual> forecastActualList = connector.queryForForecast(testCase, softwareResult);
+      List<ForecastActual> forecastActualList;
+      if (observations != null && connector instanceof StepForecastConnector) {
+        forecastActualList = ((StepForecastConnector) connector).queryForForecast(testCase,
+            softwareResult, observations);
+      } else {
+        forecastActualList = connector.queryForForecast(testCase, softwareResult);
+      }
       if (forecastActualList == null
           || softwareResult.getSoftwareResultStatus() == SoftwareResultStatus.PROBLEM) {
         System.err.println("The forecast engine " + engineUrl + " did not return a forecast");

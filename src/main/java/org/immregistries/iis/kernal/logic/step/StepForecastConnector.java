@@ -44,8 +44,18 @@ public class StepForecastConnector implements ConnectorInterface {
 
 	@Override
 	public List<ForecastActual> queryForForecast(TestCase testCase, SoftwareResult softwareResult) throws Exception {
+		return queryForForecast(testCase, softwareResult, null);
+	}
+
+	/**
+	 * As {@link #queryForForecast(TestCase, SoftwareResult)}, with patient observations (for example the
+	 * contextual conditions of a risk-based query) added to Step's query.
+	 */
+	public List<ForecastActual> queryForForecast(TestCase testCase, SoftwareResult softwareResult,
+			List<StepObservation> observations) throws Exception {
 		List<TestEvent> sentEvents = new java.util.ArrayList<>();
-		String url = serviceUrl + (serviceUrl.contains("?") ? "&" : "?") + createQueryString(testCase, sentEvents);
+		String url = serviceUrl + (serviceUrl.contains("?") ? "&" : "?") + createQueryString(testCase, sentEvents)
+				+ createObservationQueryString(observations);
 		HttpRequest request = HttpRequest.newBuilder(URI.create(url)).timeout(TIMEOUT).GET().build();
 		HttpResponse<String> response = HTTP_CLIENT.send(request, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
 		String body = response.body();
@@ -98,6 +108,30 @@ public class StepForecastConnector implements ConnectorInterface {
 				if (mvx != null && !mvx.trim().isEmpty()) {
 					sb.append("&vaccineMvx").append(count).append("=").append(encode(mvx));
 				}
+			}
+		}
+		return sb.toString();
+	}
+
+	/**
+	 * Step's observation parameters, numbered from 1 without gaps: {@code observationCodeN}, plus
+	 * {@code observationDateN} when the observation has a date.
+	 */
+	public static String createObservationQueryString(List<StepObservation> observations) {
+		if (observations == null || observations.isEmpty()) {
+			return "";
+		}
+		SimpleDateFormat sdf = new SimpleDateFormat("yyyyMMdd");
+		StringBuilder sb = new StringBuilder();
+		int count = 0;
+		for (StepObservation observation : observations) {
+			if (observation == null || observation.getCode() == null || observation.getCode().trim().isEmpty()) {
+				continue;
+			}
+			count++;
+			sb.append("&observationCode").append(count).append("=").append(encode(observation.getCode()));
+			if (observation.getDate() != null) {
+				sb.append("&observationDate").append(count).append("=").append(sdf.format(observation.getDate()));
 			}
 		}
 		return sb.toString();
