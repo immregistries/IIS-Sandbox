@@ -116,9 +116,8 @@ public class PatientValidator extends IisValidator {
 		}
 
 		if (processingFlavorSet.contains(ProcessingFlavor.NONASCIIREJECT)) {
-			if (!Normalizer.normalize(patientNameLast, Normalizer.Form.NFD).contains("[^\\p{ASCII}]") ||
-				!Normalizer.normalize(patientNameFirst, Normalizer.Form.NFD).contains("[^\\p{ASCII}]") ||
-				!Normalizer.normalize(patientNameMiddle, Normalizer.Form.NFD).contains("[^\\p{ASCII}]")) {
+			if (containsNonAscii(patientNameLast) || containsNonAscii(patientNameFirst)
+					|| containsNonAscii(patientNameMiddle)) {
 				throw new ProcessingException("Illegal characters found in name", "PID", 1, 5);
 			}
 		}
@@ -130,9 +129,9 @@ public class PatientValidator extends IisValidator {
 		}
 
 		if (processingFlavorSet.contains(ProcessingFlavor.LIMITSIZENAME)) {
-			patientNameLast = patientNameLast.substring(0, NAME_SIZE_LIMIT);
-			patientNameFirst = patientNameFirst.substring(0, NAME_SIZE_LIMIT);
-			patientNameMiddle = patientNameMiddle.substring(0, NAME_SIZE_LIMIT);
+			patientNameLast = limitNameSize(patientNameLast);
+			patientNameFirst = limitNameSize(patientNameFirst);
+			patientNameMiddle = limitNameSize(patientNameMiddle);
 		}
 
 		if (processingFlavorSet.contains(ProcessingFlavor.NOSINGLECHARNAME)) {
@@ -357,5 +356,32 @@ public class PatientValidator extends IisValidator {
 			IisReportable iisReportable = err5IisReportable("2007", "Conflicting Patient Status and Patient Death Information", List.of(new Hl7Location("PD1-16"), new Hl7Location("PID-29"), new Hl7Location("PID-30")));
 			iisReportableList.add(iisReportable);
 		}
+	}
+
+	static final String NAME_CUTOFF_MARKER = "*";
+
+	/**
+	 * True when the name has a character outside US-ASCII.
+	 */
+	static boolean containsNonAscii(String name) {
+		if (name == null) {
+			return false;
+		}
+		return name.codePoints().anyMatch(cp -> cp > 0x7F);
+	}
+
+	/**
+	 * LIMITSIZENAME: keep names up to NAME_SIZE_LIMIT characters; longer names are cut so the
+	 * stored value, including the cutoff marker, still fits the limit.
+	 */
+	static String limitNameSize(String name) {
+		if (name == null || name.length() <= NAME_SIZE_LIMIT) {
+			return name;
+		}
+		int keep = NAME_SIZE_LIMIT - NAME_CUTOFF_MARKER.length();
+		if (keep > 0 && Character.isHighSurrogate(name.charAt(keep - 1))) {
+			keep--;
+		}
+		return name.substring(0, keep) + NAME_CUTOFF_MARKER;
 	}
 }
