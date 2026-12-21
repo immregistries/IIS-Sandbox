@@ -192,7 +192,7 @@ public class Hl7MessageWriter implements IExampleMessageWriter {
 				if (processingFlavorSet.contains(ProcessingFlavor.PUNKIN)) {
 					CodeMap codeMap = codeMapManagerService.getCodeMap();
 					Code raceCode = codeMap.getCodeForCodeset(CodesetType.PATIENT_RACE, race);
-					if (race.equals("") || raceCode == null
+					if (StringUtils.isBlank(race) || raceCode == null
 							|| CodeStatusValue.getBy(raceCode.getCodeStatus()) != CodeStatusValue.VALID) {
 						sb.append("UNK^Unknown^CDCREC");
 					} else {
@@ -267,7 +267,7 @@ public class Hl7MessageWriter implements IExampleMessageWriter {
 				if (processingFlavorSet.contains(ProcessingFlavor.PUNKIN)) {
 					CodeMap codeMap = codeMapManagerService.getCodeMap();
 					Code ethnicityCode = codeMap.getCodeForCodeset(CodesetType.PATIENT_ETHNICITY, ethnicity);
-					if (ethnicity.equals("") || ethnicityCode == null
+					if (StringUtils.isBlank(ethnicity) || ethnicityCode == null
 							|| CodeStatusValue.getBy(ethnicityCode.getCodeStatus()) != CodeStatusValue.VALID) {
 						sb.append("UNK^Unknown^CDCREC");
 					} else {

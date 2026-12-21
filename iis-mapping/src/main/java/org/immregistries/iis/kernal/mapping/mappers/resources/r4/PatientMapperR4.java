@@ -56,7 +56,7 @@ public class PatientMapperR4 extends PatientMapper<Patient> implements IR4Resour
 		 */
 		Extension recorded = patient.getExtensionByUrl(RECORDED);
 		if (recorded != null) {
-			localPatient.setReportedDate(MappingHelper.extensionGetDate(recorded));
+			localPatient.setReportedDate(MappingHelper.extensionGetDateOrDateTime(recorded));
 		} else {
 			localPatient.setReportedDate(null);
 		}
@@ -283,7 +283,7 @@ public class PatientMapperR4 extends PatientMapper<Patient> implements IR4Resour
 		if (pm.getReportedDate() != null) {
 			p.addExtension()
 					.setUrl(RECORDED)
-					.setValue(new DateType(pm.getReportedDate()));
+					.setValue(new DateTimeType(pm.getReportedDate()));
 		}
 		/*
 		 * Business Identifiers

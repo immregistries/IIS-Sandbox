@@ -161,7 +161,7 @@ public class V2IncomingMessageHandler extends IncomingMessageHandler<HL7Reader, 
 		}
 		// if processing flavor contains MEDLAR then all the non E errors have to removed from the processing list
 		if (processingFlavorSet != null && processingFlavorSet.contains(ProcessingFlavor.MEDLAR)) {
-			reportables = reportables.stream().filter(reportable -> !IisReportableSeverityLevel.ERROR.equals(reportable.getSeverity())).collect(Collectors.toList());
+			reportables = reportables.stream().filter(reportable -> IisReportableSeverityLevel.ERROR.equals(reportable.getSeverity())).collect(Collectors.toList());
 		}
 		data.setReportables(reportables);
 

@@ -151,6 +151,24 @@ public class MappingHelper {
 		return extension.getValueDateType().getValue();
 	}
 
+	/**
+	 * Reads a date extension stored as a FHIR date (day precision, older Patient records)
+	 * or as a dateTime (which keeps the time of day).
+	 */
+	public static Date extensionGetDateOrDateTime(org.hl7.fhir.r5.model.Extension extension) {
+		if (extension.getValue() instanceof DateTimeType) {
+			return extension.getValueDateTimeType().getValue();
+		}
+		return extensionGetDate(extension);
+	}
+
+	public static Date extensionGetDateOrDateTime(org.hl7.fhir.r4.model.Extension extension) {
+		if (extension.getValue() instanceof org.hl7.fhir.r4.model.DateTimeType) {
+			return extension.castToDateTime(extension.getValue()).getValue();
+		}
+		return extensionGetDate(extension);
+	}
+
 	public static Date extensionGetDate(org.hl7.fhir.r4.model.Extension extension) {
 		return extension.castToDate(extension.getValue()).getValue();
 	}
